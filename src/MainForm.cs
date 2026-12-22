@@ -1466,7 +1466,11 @@ namespace IsaacModManager
             return true;
         }
 
-        static string Lines(List<string> l) { return string.Join("\n", l.Distinct().Take(12)) + (l.Distinct().Count() > 12 ? "\n…還有 " + (l.Distinct().Count() - 12) + " 個" : ""); }
+        static string Lines(List<string> all, int max = 12)
+        {
+            var l = all.Distinct().ToList();
+            return string.Join("\n", l.Take(max)) + (l.Count > max ? "\n…還有 " + (l.Count - max) + " 個" : "");
+        }
 
         void Undo()
         {
@@ -1484,8 +1488,11 @@ namespace IsaacModManager
             auto.Checked = st.Settings.AutoEnableDeps;
             int todo = st.Mods.Count(st.NeedsCheck);
             bool net = !checking && !opt.Offline;
+            var sum = Item("啟動時顯示模組變動", () => { st.Settings.HideSummary = !st.Settings.HideSummary; SafeSaveSettings(); });
+            sum.Checked = !st.Settings.HideSummary;
             return MakeMenu(
                 auto,
+                sum,
                 new ToolStripSeparator(),
                 Item("檢查還沒查過的前置（" + todo + " 個）", () => { var _ = CheckOnline(null); }, net && todo > 0),
                 Item("全部模組重查一次前置…", RecheckAll, net),
@@ -1513,7 +1520,28 @@ namespace IsaacModManager
             st.LoadMods();
             AfterReload();
             SetHint("已重新讀取 mods 資料夾（" + st.Mods.Count + " 個模組）。");
+            ShowSummary(true);
         }
+
+        // 列出上次看過摘要之後，更新、新增、移除了哪些模組。asked = 使用者自己按重新讀取，沒有變動也要說一聲
+        void ShowSummary(bool asked)
+        {
+            var all = st.Settings.Changes.Values.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            bool show = asked || all.Count > 0 && !st.Settings.HideSummary;
+            if (all.Count > 0) { st.Settings.Changes.Clear(); SafeSaveSettings(); }
+            if (!show) return;
+            if (all.Count == 0) { Dlg.Tell(this, "模組沒有變動。\n沒有更新、新增或移除，現在一共 " + st.Mods.Count + " 個。"); return; }
+            var up = all.Where(c => c.Old != null && c.New != null).Select(c => "・" + c.Name + "（" + Ver(c.Old) + " → " + Ver(c.New) + "）").ToList();
+            var add = all.Where(c => c.Old == null).Select(c => "・" + c.Name).ToList();
+            var gone = all.Where(c => c.New == null).Select(c => "・" + c.Name).ToList();
+            string text = "更新 " + up.Count + " 個、新增 " + add.Count + " 個、移除 " + gone.Count + " 個模組。";
+            foreach (var g in new[] { Tuple.Create("更新", up), Tuple.Create("新增", add), Tuple.Create("移除", gone) })
+                if (g.Item2.Count > 0) text += "\n\n" + g.Item1 + "\n" + Lines(g.Item2, 8);
+            if (up.Count + add.Count == 0) { Dlg.Tell(this, text); return; }
+            if (Dlg.Choose(this, text, "看「最近更新」", "知道了") == 0) tree.SelectedNode = tree.Nodes["news"];
+        }
+
+        static string Ver(string v) { return v == "" ? "?" : v; }
 
         int AfterReload()
         {
@@ -1576,6 +1604,7 @@ namespace IsaacModManager
             if (opt.Snapshot != null) { TakeSnapshots(); return; }
             lv.Focus();
             if (!opt.Offline && st.Mods.Any(st.NeedsCheck)) { var _ = CheckOnline(null); }
+            BeginInvoke((Action)(() => ShowSummary(false))); // 等視窗畫好再跳
         }
 
         async void TakeSnapshots()

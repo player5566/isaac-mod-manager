@@ -43,10 +43,20 @@ namespace IsaacModManager
         public string LauncherPath { get; set; } // 上次看到的懺悔龍啟動器
         public bool NoLauncher { get; set; }     // 使用者說不用啟動器，直接從 Steam 開
         public string GamePath { get; set; }     // 遊戲不在管理器旁邊時，記住它在哪
+        public Dictionary<string, Change> Changes { get; set; } // 還沒在摘要視窗裡看過的變動
+        public bool HideSummary { get; set; }    // 啟動時不要跳出摘要
         public List<string> Order { get; set; } // 自訂順序（模組資料夾）
         public int WindowWidth { get; set; }
         public int WindowHeight { get; set; }
         public bool Maximized { get; set; }
+    }
+
+    // 一個模組的變動。Old 是 null = 新增，New 是 null = 移除，都有 = 更新
+    public class Change
+    {
+        public string Name { get; set; }
+        public string Old { get; set; }
+        public string New { get; set; }
     }
 
     public class ReqItem
@@ -130,6 +140,7 @@ namespace IsaacModManager
             if (Settings.CustomNames == null) Settings.CustomNames = new Dictionary<string, string>();
             if (Settings.Notes == null) Settings.Notes = new Dictionary<string, string>();
             if (Settings.OptionalReqs == null) Settings.OptionalReqs = new Dictionary<string, List<string>>();
+            if (Settings.Changes == null) Settings.Changes = new Dictionary<string, Change>();
             if (Settings.News == null) Settings.News = new Dictionary<string, string>();
 
             Deps = Load<DepCache>("deps.json");
@@ -513,17 +524,43 @@ namespace IsaacModManager
             {
                 string v = m.Version ?? "", old;
                 if (!first && !seen.ContainsKey(m.Folder) && !AdoptOldName(m)) continue; // 組合存不下來，下次再試
-                if (!seen.TryGetValue(m.Folder, out old)) { if (!first) { Settings.News[m.Folder] = NewMark; found++; } }
+                Change c;
+                // 剛才不見、現在又回來了（Steam 更新時可能會先整個刪掉），當成同一個，不算新增
+                if (!seen.ContainsKey(m.Folder) && Settings.Changes.TryGetValue(m.Folder, out c) && c.New == null) seen[m.Folder] = c.Old;
+                if (!seen.TryGetValue(m.Folder, out old)) { if (!first) { Settings.News[m.Folder] = NewMark; Record(m.Folder, DisplayName(m), null, v); found++; } }
                 else if (old != v)
                 {
                     if (NewsOf(m) != NewMark) Settings.News[m.Folder] = (old == "" ? "?" : old) + " → " + (v == "" ? "?" : v);
                     found++;
                 }
+                if (old != null) Record(m.Folder, DisplayName(m), old, v);
                 seen[m.Folder] = v;
             }
-            foreach (var k in seen.Keys.Where(k => !ByFolder.ContainsKey(k)).ToList()) seen.Remove(k);
+            foreach (var k in seen.Keys.Where(k => !ByFolder.ContainsKey(k)).ToList()) { Record(k, NameOfGone(k), seen[k], null); seen.Remove(k); }
             foreach (var k in Settings.News.Keys.Where(k => !ByFolder.ContainsKey(k)).ToList()) Settings.News.Remove(k);
             return found;
+        }
+
+        // 同一個模組在看摘要之前變了好幾次，合併成一筆；變回原樣就拿掉
+        void Record(string folder, string name, string old, string now)
+        {
+            Change c;
+            if (!Settings.Changes.TryGetValue(folder, out c)) c = new Change { Old = old };
+            c.Name = name;
+            c.New = now;
+            if (c.Old == c.New) Settings.Changes.Remove(folder);
+            else Settings.Changes[folder] = c;
+        }
+
+        // 已經不在的模組，盡量找個看得懂的名字
+        string NameOfGone(string folder)
+        {
+            string s;
+            if (Settings.CustomNames.TryGetValue(folder, out s) && !string.IsNullOrWhiteSpace(s)) return s;
+            var id = Regex.Match(folder, @"_(\d{6,})$");
+            DepEntry e;
+            if (id.Success && Deps.Items.TryGetValue(id.Groups[1].Value, out e) && e != null && !string.IsNullOrWhiteSpace(e.Title)) return e.Title;
+            return id.Success ? folder.Substring(0, id.Index) : folder;
         }
 
         // 資料夾改名後（作者改了資料夾名稱，或只差大小寫），用結尾的工作坊編號認出是同一個，
@@ -556,6 +593,7 @@ namespace IsaacModManager
                 Rename(Settings.Notes, o, m.Folder);
                 Rename(Settings.OptionalReqs, o, m.Folder);
                 Rename(Settings.News, o, m.Folder);
+                Rename(Settings.Changes, o, m.Folder);
             }
             if (Settings.Order != null) Settings.Order = Settings.Order.Select(f => f != null && set.Contains(f) ? m.Folder : f).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             return true;
