@@ -1490,9 +1490,12 @@ namespace IsaacModManager
             bool net = !checking && !opt.Offline;
             var sum = Item("啟動時顯示模組變動", () => { st.Settings.HideSummary = !st.Settings.HideSummary; SafeSaveSettings(); });
             sum.Checked = !st.Settings.HideSummary;
+            var upd = Item("自動檢查管理器新版", () => { st.Settings.NoUpdateCheck = !st.Settings.NoUpdateCheck; SafeSaveSettings(); });
+            upd.Checked = !st.Settings.NoUpdateCheck;
             return MakeMenu(
                 auto,
                 sum,
+                upd,
                 new ToolStripSeparator(),
                 Item("檢查還沒查過的前置（" + todo + " 個）", () => { var _ = CheckOnline(null); }, net && todo > 0),
                 Item("全部模組重查一次前置…", RecheckAll, net),
@@ -1501,7 +1504,9 @@ namespace IsaacModManager
                 Item("重新讀取 mods 資料夾", Reload),
                 Item("指定懺悔龍啟動器的位置…", () => PickLauncher()),
                 Item("開啟 mods 資料夾", () => OpenFolder(st.ModsDir)),
-                Item("開啟管理器資料夾", () => OpenFolder(st.ToolDir)));
+                Item("開啟管理器資料夾", () => OpenFolder(st.ToolDir)),
+                new ToolStripSeparator(),
+                Item("立刻檢查管理器新版（現在 " + Short(current) + "）", () => { var _ = CheckUpdate(true); }, !updateBusy));
         }
 
         void RecheckAll()
@@ -1593,7 +1598,7 @@ namespace IsaacModManager
             FitColumns();
             // 視窗一直開著時，每隔幾秒也對一次硬碟。正在操作（選單、對話框、按著滑鼠）時先不動
             liveTimer = new Timer { Interval = 4000 };
-            liveTimer.Tick += (s, x) => { if (opt.Snapshot == null && WindowState != FormWindowState.Minimized && CanFocus && menusOpen == 0 && MouseButtons == MouseButtons.None) SyncNow(); };
+            liveTimer.Tick += (s, x) => { if (opt.Snapshot == null && WindowState != FormWindowState.Minimized && CanFocus && menusOpen == 0 && MouseButtons == MouseButtons.None) { SyncNow(); if (newVersion != null && playTimer == null && CanFocus && InFront()) OfferUpdate(newVersion); } };
             liveTimer.Start();
             if (lv.Items.Count > 0)
             {
@@ -1605,6 +1610,7 @@ namespace IsaacModManager
             lv.Focus();
             if (!opt.Offline && st.Mods.Any(st.NeedsCheck)) { var _ = CheckOnline(null); }
             BeginInvoke((Action)(() => ShowSummary(false))); // 等視窗畫好再跳
+            var __ = CheckUpdate(false);
         }
 
         async void TakeSnapshots()

@@ -29,7 +29,7 @@ namespace IsaacModManager
             var c = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate });
             c.Timeout = TimeSpan.FromSeconds(25);
             c.MaxResponseContentBufferSize = 12 * 1024 * 1024;
-            c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) IsaacModManager/3.1");
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) IsaacModManager/3.3");
             return c;
         }
 

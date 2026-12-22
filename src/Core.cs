@@ -44,6 +44,9 @@ namespace IsaacModManager
         public bool NoLauncher { get; set; }     // 使用者說不用啟動器，直接從 Steam 開
         public string GamePath { get; set; }     // 遊戲不在管理器旁邊時，記住它在哪
         public Dictionary<string, Change> Changes { get; set; } // 還沒在摘要視窗裡看過的變動
+        public bool NoUpdateCheck { get; set; }  // 不要自動檢查管理器新版
+        public string LastUpdateCheck { get; set; }
+        public string SkipVersion { get; set; }  // 使用者說略過的版本
         public bool HideSummary { get; set; }    // 啟動時不要跳出摘要
         public List<string> Order { get; set; } // 自訂順序（模組資料夾）
         public int WindowWidth { get; set; }
