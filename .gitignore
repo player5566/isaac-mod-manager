@@ -1,0 +1,9 @@
+# 編譯出來的程式
+*.exe
+
+# 使用者自己的資料
+/*.json
+/*.json.*
+/cache/
+/backups/
+/*.log

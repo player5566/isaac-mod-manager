@@ -1,0 +1,279 @@
+// 開始遊戲：順著懺悔龍啟動器（REPENTOGONLauncher.exe）開。
+// 啟動器關掉遊戲後會留在畫面上，這時 Steam 認為遊戲還在跑，再叫 Steam 開一次不會有反應，
+// 所以改成直接按啟動器視窗上的「Launch game」。
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
+
+namespace IsaacModManager
+{
+    static class Launcher
+    {
+        public static string ProcName = "REPENTOGONLauncher"; // 測試時會換掉，才不會碰到使用者開著的那個
+        const string ButtonText = "Launch game";
+
+        delegate bool EnumProc(IntPtr h, IntPtr l);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc p, IntPtr l);
+        [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc p, IntPtr l);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+        [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+
+        public class State
+        {
+            public bool Running;          // 啟動器的程式在跑
+            public IntPtr Top, Button;    // 主視窗和「Launch game」按鈕，找不到就是 0
+            public bool Ready;            // 按鈕現在可以按
+            public bool Asking;           // 主視窗被另一個對話框擋住
+        }
+
+        static string Str(Func<IntPtr, StringBuilder, int, int> f, IntPtr h)
+        {
+            var s = new StringBuilder(256);
+            f(h, s, s.Capacity);
+            return s.ToString();
+        }
+
+        static HashSet<uint> Pids()
+        {
+            var r = new HashSet<uint>();
+            foreach (var p in Process.GetProcessesByName(ProcName)) { r.Add((uint)p.Id); p.Dispose(); }
+            return r;
+        }
+
+        public static State Look()
+        {
+            var s = new State();
+            var pids = Pids();
+            s.Running = pids.Count > 0;
+            if (!s.Running) return s;
+            EnumWindows((h, l) =>
+            {
+                uint pid;
+                GetWindowThreadProcessId(h, out pid);
+                if (!pids.Contains(pid) || !IsWindowVisible(h)) return true;
+                IntPtr btn = IntPtr.Zero;
+                EnumChildWindows(h, (c, m) =>
+                {
+                    if (Str(GetWindowText, c).Replace("&", "").Trim() != ButtonText || Str(GetClassName, c).IndexOf("button", StringComparison.OrdinalIgnoreCase) < 0) return true;
+                    btn = c;
+                    return false;
+                }, IntPtr.Zero);
+                if (btn != IntPtr.Zero)
+                {
+                    s.Top = h;
+                    s.Button = btn;
+                    s.Asking = !IsWindowEnabled(h);
+                    s.Ready = !s.Asking && IsWindowVisible(btn) && IsWindowEnabled(btn);
+                    return false;
+                }
+                if (s.Top == IntPtr.Zero && Str(GetWindowText, h) != "") s.Top = h;
+                return true;
+            }, IntPtr.Zero);
+            return s;
+        }
+
+        // 等於使用者自己按那顆按鈕：WM_COMMAND + BN_CLICKED。不用搶滑鼠，也不管視窗有沒有被蓋住。
+        public static bool Click(State s)
+        {
+            return s.Ready && PostMessage(GetParent(s.Button), 0x111, (IntPtr)(GetDlgCtrlID(s.Button) & 0xFFFF), s.Button);
+        }
+
+        public static void BringToFront(State s)
+        {
+            if (s.Top == IntPtr.Zero) return;
+            if (IsIconic(s.Top)) ShowWindow(s.Top, 9);
+            Native.SetForegroundWindow(s.Top);
+        }
+
+        static readonly HashSet<IntPtr> pinned = new HashSet<IntPtr>();
+
+        // 啟動期間固定在最上面。只呼叫 SetForegroundWindow 不夠：從 Steam 開的時候 Windows 常常不准搶到前面。
+        public static void Pin(State s)
+        {
+            if (s.Top == IntPtr.Zero || !pinned.Add(s.Top)) return;
+            BringToFront(s);
+            SetWindowPos(s.Top, (IntPtr)(-1), 0, 0, 0, 0, 0x4013); // TOPMOST；不移動、不改大小、不等對方回應
+        }
+
+        public static void Unpin()
+        {
+            var pids = Pids();
+            foreach (var h in pinned)
+            {
+                uint pid;
+                GetWindowThreadProcessId(h, out pid);
+                if (pids.Contains(pid)) SetWindowPos(h, (IntPtr)(-2), 0, 0, 0, 0, 0x4013); // 取消 TOPMOST
+            }
+            pinned.Clear();
+        }
+
+        // 開著的啟動器放在哪裡
+        public static string RunningPath()
+        {
+            foreach (var p in Process.GetProcessesByName(ProcName))
+                using (p) try { return p.MainModule.FileName; } catch { }
+            return null;
+        }
+
+        // Steam 啟動選項裡指定的啟動器位置；沒設定就是 null
+        public static string PathInSteamOptions(string gameDir)
+        {
+            try
+            {
+                var ud = new DirectoryInfo(Path.GetFullPath(Path.Combine(gameDir, @"..\..\..\userdata")));
+                if (!ud.Exists) return null;
+                foreach (var f in ud.GetDirectories().Select(d => new FileInfo(Path.Combine(d.FullName, @"config\localconfig.vdf"))).Where(f => f.Exists && f.Length < 60000000).OrderByDescending(f => f.LastWriteTimeUtc))
+                {
+                    string text;
+                    using (var fs = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    using (var r = new StreamReader(fs, Encoding.UTF8)) text = r.ReadToEnd();
+                    string p = FindPath(text);
+                    if (p != null) return p;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        public static string FindPath(string vdf)
+        {
+            foreach (Match m in Regex.Matches(vdf, "\"LaunchOptions\"[ \\t]*\"((?:\\\\.|[^\"\\\\\\r\\n])*)\""))
+            {
+                string v = Regex.Replace(m.Groups[1].Value, @"\\(.)", "$1");
+                var x = Regex.Match(v, @"[A-Za-z]:[\\/][^""<>|?*]*?REPENTOGONLauncher\.exe", RegexOptions.IgnoreCase);
+                if (x.Success) return x.Value;
+            }
+            return null;
+        }
+    }
+
+    public partial class MainForm
+    {
+        // 測試時會換掉，免得真的去開 Steam
+        public static Action<string, string> StartProc = (file, args) =>
+        {
+            var i = new ProcessStartInfo(file, args) { UseShellExecute = true };
+            if (args != "") i.WorkingDirectory = Path.GetDirectoryName(file);
+            using (Process.Start(i)) { }
+        };
+        static int playTick = 400, playLimit = 180000;
+
+        Timer playTimer;
+
+        void Play()
+        {
+            if (playTimer != null) return;
+            if (Store.GameRunning()) { Dlg.Tell(this, "遊戲已經開著了。\n改過模組的話，要先把遊戲整個關掉再開。"); return; }
+            if (st.ChangedCount() > 0)
+            {
+                int a = Dlg.Choose(this, "還有 " + st.ChangedCount() + " 個變更沒套用。", "套用後開始遊戲", "不套用，直接開始", "取消");
+                if (a == 2 || a == 0 && (!DoApply() || st.ChangedCount() > 0)) return;
+            }
+            try
+            {
+                if (!Launcher.Look().Running && !StartLauncher()) return;
+                WatchLauncher();
+            }
+            catch (Exception ex) { StopPlay("沒辦法開始遊戲：" + ex.Message); }
+        }
+
+        // 回傳 true = 啟動器會出現，接著等它的按鈕
+        bool StartLauncher()
+        {
+            const string steam = "steam://rungameid/250900";
+            string inSteam = Launcher.PathInSteamOptions(st.GameDir), known = st.Settings.LauncherPath;
+            if (inSteam != null)
+            {
+                if (!File.Exists(inSteam))
+                {
+                    Dlg.Tell(this, "Steam 啟動選項指定的懺悔龍啟動器不見了：\n" + inSteam + "\n\n把它放回去，或到 Steam 的遊戲內容 → 啟動選項改成新的位置。");
+                    return false;
+                }
+                // 經過 Steam 開，Steam 介面和好友邀請才會正常
+                StartProc(steam, "");
+                return true;
+            }
+            if (known != null && File.Exists(known))
+            {
+                StartProc(known, "--isaac=\"" + Path.Combine(st.GameDir, "isaac-ng.exe") + "\"");
+                return true;
+            }
+            StartProc(steam, "");
+            SetHint("找不到懺悔龍啟動器，這次由 Steam 直接開。先手動開一次懺悔龍啟動器再按這裡，之後就會記住。");
+            return false;
+        }
+
+        void WatchLauncher()
+        {
+            int start = Environment.TickCount, ready = 0, gone = 0;
+            bool clicked = false, saved = false, seen = false;
+            bPlay.Enabled = false;
+            SetHint("正在開啟懺悔龍啟動器…");
+            playTimer = new Timer { Interval = playTick };
+            playTimer.Tick += (s, e) =>
+            {
+                try
+                {
+                    if (Store.GameRunning()) { StopPlay("遊戲開始了。"); return; }
+                    var l = Launcher.Look();
+                    if (Environment.TickCount - start > playLimit)
+                    {
+                        StopPlay(l.Running ? "等太久了，看一下懺悔龍啟動器的視窗，直接在那裡按「Launch game」。" : "啟動器一直沒有出現，再按一次「開始遊戲」試試。");
+                        if (l.Running) Launcher.BringToFront(l);
+                        return;
+                    }
+                    if (!l.Running)
+                    {
+                        // 啟動器更新自己時會短暫關掉再開，所以多等幾次才當成真的關了
+                        if (seen && ++gone * playTimer.Interval > 8000) StopPlay("懺悔龍啟動器關掉了，沒有開遊戲。");
+                        return;
+                    }
+                    seen = true;
+                    gone = 0;
+                    Launcher.Pin(l);
+                    if (!saved)
+                    {
+                        saved = true;
+                        string p = Launcher.RunningPath();
+                        if (p != null && p != st.Settings.LauncherPath) { st.Settings.LauncherPath = p; SafeSaveSettings(); }
+                    }
+                    if (l.Asking) { ready = 0; SetHint("懺悔龍啟動器跳出了視窗，先回答它，之後會接著開。"); return; }
+                    if (clicked) return;
+                    // 連續兩次都可以按才按，免得視窗還在準備
+                    ready = l.Ready ? ready + 1 : 0;
+                    if (ready < 2) return;
+                    if (!Launcher.Click(l)) return;
+                    clicked = true;
+                    start = Environment.TickCount;
+                    SetHint("已經請懺悔龍啟動器開遊戲。它會先更新模組，可能要等一下…");
+                }
+                catch (Exception ex) { StopPlay("沒辦法開始遊戲：" + ex.Message); }
+            };
+            playTimer.Start();
+        }
+
+        void StopPlay(string hint)
+        {
+            if (playTimer != null) { playTimer.Dispose(); playTimer = null; }
+            Launcher.Unpin();
+            bPlay.Enabled = true;
+            SetHint(hint);
+        }
+    }
+}
