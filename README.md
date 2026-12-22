@@ -79,7 +79,9 @@ C# 5、WinForms，沒有外部套件。
 
 程式是用 [Claude Code](https://claude.com/claude-code) 協助寫成的。
 
-## 授權
+## 作者與授權
+
+作者：夜特 (yeetle)
 
 [MIT](LICENSE)。可以自由使用、修改和再發布，只要保留原本的授權聲明。
 
