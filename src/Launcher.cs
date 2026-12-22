@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
@@ -152,6 +153,7 @@ namespace IsaacModManager
                 int a = Dlg.Choose(this, "還有 " + st.ChangedCount() + " 個變更沒套用。", "套用後開始遊戲", "不套用，直接開始", "取消");
                 if (a == 2 || a == 0 && (!DoApply() || st.ChangedCount() > 0)) return;
             }
+            if (AskRgon(st.Mods.Where(m => m.OnDisk && st.LacksRgon(m)).ToList(), "照樣開原版") != 1) return;
             try
             {
                 if (!Launcher.Look().Running && !StartLauncher()) return;
@@ -169,8 +171,14 @@ namespace IsaacModManager
                 StartProc(SteamRun, ""); // 經過 Steam 開，Steam 介面和好友邀請才會正常
                 return true;
             }
+            if (!st.RgonInstalled)
+            {
+                StartProc(SteamRun, ""); // 沒裝懺悔龍就是開原版，不要去找啟動器
+                SetHint("正在請 Steam 開啟遊戲…");
+                return false;
+            }
             if (known == null || !File.Exists(known)) known = st.Settings.NoLauncher ? null : Locate.LauncherNearby(st.GameDir);
-            if (known == null && st.RgonInstalled && !st.Settings.NoLauncher)
+            if (known == null && !st.Settings.NoLauncher)
             {
                 string why = inSteam != null ? "Steam 啟動選項指定的懺悔龍啟動器不見了：\n" + inSteam : "找不到懺悔龍啟動器（" + Locate.LauncherExe + "）。";
                 int a = Dlg.Choose(this, why + "\n\n如果它在別的地方，可以自己指定位置。", "指定位置…", "以後都直接從 Steam 開", "取消");

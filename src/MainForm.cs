@@ -23,7 +23,7 @@ namespace IsaacModManager
         readonly Font fN, fB, fTitle, fSmall;
 
         FlatButton bPreset, bSwitch, bSavePreset, bPresetMenu, bTools, bTheme, bPlay;
-        FlatButton bOpenDir, bWorkshop, bCustom, bFixDeps, bGetMissing, bOptional, bConfig;
+        FlatButton bOpenDir, bWorkshop, bCustom, bFixDeps, bGetMissing, bRgon, bOptional, bConfig;
         FlatButton btnApply, btnDiscard, btnUndo;
         FlatButton[] chips;
         FlatButton bSort;
@@ -267,11 +267,13 @@ namespace IsaacModManager
             bFixDeps.Tint = () => Theme.Warn;
             bGetMissing = Btn("去訂閱缺的前置", GetMissing);
             bGetMissing.Tint = () => Theme.Bad;
+            bRgon = Btn("安裝懺悔龍…", OpenRgonSite);
+            bRgon.Tint = () => Theme.Bad;
             bOpenDir = Btn("資料夾", () => OpenFolder(detailMod.Dir));
             bWorkshop = Btn("工作坊", () => OpenWorkshop(detailMod.WorkshopId));
             bCustom = Btn("名稱／備註…", () => EditCustom(detailMod));
             bOptional = Btn("可選前置…", () => EditOptional(detailMod));
-            var btns = Flow(bConfig, bFixDeps, bGetMissing, bOpenDir, bWorkshop, bCustom, bOptional);
+            var btns = Flow(bConfig, bFixDeps, bRgon, bGetMissing, bOpenDir, bWorkshop, bCustom, bOptional);
             btns.Dock = DockStyle.Fill;
             btns.WrapContents = true;
             btns.Margin = new Padding(0, 0, 0, Px(6));
@@ -511,6 +513,7 @@ namespace IsaacModManager
             if (reqs.Count == 0) return "";
             int missing = reqs.Count(r => r.Bad && r.State == 2), off = reqs.Count(r => r.Bad && r.State == 1), must = reqs.Count(r => !r.Optional);
             if (!m.Want) return must > 0 ? "需要 " + must + " 個" : "";
+            if (st.LacksRgon(m)) { color = Theme.Bad; return "✖ 需要懺悔龍"; }
             if (missing > 0) { color = Theme.Bad; return "✖ 沒訂閱 " + missing + " 個"; }
             if (off > 0) { color = Theme.Warn; return "⚠ 沒開 " + off + " 個"; }
             color = Theme.Ok;
@@ -765,7 +768,14 @@ namespace IsaacModManager
         void SetMods(List<Mod> list, bool on)
         {
             if (list.Count == 0) return;
+            var before = list.Select(m => m.Want).ToList();
             foreach (var m in list) m.Want = on;
+            if (on && AskRgon(list.Where((m, i) => !before[i] && st.LacksRgon(m)).ToList(), "先不裝，照樣勾選") == 2)
+            {
+                for (int i = 0; i < list.Count; i++) if (st.LacksRgon(list[i])) list[i].Want = before[i];
+                list = list.Where(m => m.Want).ToList();
+                if (list.Count == 0) { Restyle(); SetHint("沒有勾選。裝好懺悔龍之後再開就可以了。"); return; }
+            }
             var added = on && st.Settings.AutoEnableDeps ? st.EnableDepsOf(list) : new List<Mod>();
             string who = list.Count == 1 ? "「" + st.DisplayName(list[0]) + "」" : list.Count + " 個模組";
             string hint = (on ? "已勾選" : "已取消") + who;
@@ -779,6 +789,46 @@ namespace IsaacModManager
             }
             Restyle();
             SetHint(hint);
+        }
+
+        // ---------- 需要懺悔龍的模組 ----------
+
+        const string RgonSite = "https://repentogon.com/install_zh.html";
+        bool rgonOk;      // 這次開著管理器時，使用者已經知道了，不用每勾一個都問
+        bool rgonWaiting; // 開過官網，等他裝好
+
+        const string RgonAfter = "裝好之後：\n・管理器不用重開，會自己發現\n・遊戲如果開著，要整個關掉，再按「開始遊戲」\n・電腦不用重開";
+
+        void OpenRgonSite()
+        {
+            rgonWaiting = rgonOk = true;
+            try { StartProc(RgonSite, ""); SetHint("已打開懺悔龍的安裝說明。裝好後管理器會自己發現，不用重開。"); }
+            catch (Exception ex) { SetHint("打不開網頁：" + ex.Message + "　網址：" + RgonSite); }
+        }
+
+        // 有模組需要懺悔龍，但遊戲沒裝。回傳 0 = 去官網了、1 = 不管它、2 = 取消
+        int AskRgon(List<Mod> need, string anyway)
+        {
+            if (need.Count == 0 || rgonOk) return 1;
+            string who = need.Count == 1 ? "「" + st.DisplayName(need[0]) + "」" : "這些模組：\n" + Lines(need.Select(m => "・" + st.DisplayName(m)).ToList()) + "\n\n";
+            int a = Dlg.Choose(this, who + "需要懺悔龍（REPENTOGON），但遊戲還沒安裝它，直接玩可能會出錯。\n懺悔龍要用它自己的啟動器安裝，只訂閱工作坊沒有用。\n\n" + RgonAfter, "打開官網安裝說明", anyway, "取消");
+            if (a == 0) OpenRgonSite();
+            else if (a == 1) rgonOk = true;
+            return a;
+        }
+
+        // 剛發現懺悔龍裝好了
+        void RgonReady()
+        {
+            // 安裝用的啟動器多半還開著，順便記住它在哪，之後「開始遊戲」就找得到
+            string p = Launcher.RunningPath();
+            if (p != null) { st.Settings.LauncherPath = p; st.Settings.NoLauncher = false; SafeSaveSettings(); }
+            SetHint("發現懺悔龍裝好了。" + RgonNext());
+        }
+
+        static string RgonNext()
+        {
+            return Store.GameRunning() ? "遊戲正開著，要整個關掉，再按「開始遊戲」才會有懺悔龍。" : "管理器不用重開，直接按「開始遊戲」就可以了。";
         }
 
         string Names(List<Mod> l) { return string.Join("、", l.Take(4).Select(st.DisplayName)) + (l.Count > 4 ? " 等 " + l.Count + " 個" : ""); }
@@ -1081,7 +1131,8 @@ namespace IsaacModManager
             bWorkshop.Visible = m.WorkshopId != null;
             bFixDeps.Visible = reqs != null && reqs.Any(r => r.Bad && r.State == 1);
             bGetMissing.Visible = reqs != null && reqs.Any(r => r.Bad && r.State == 2);
-            bOptional.Visible = reqs != null && reqs.Any(r => r.Id != Store.RgonId);
+            bRgon.Visible = reqs != null && reqs.Any(r => r.State == 4);
+            bOptional.Visible = reqs != null && reqs.Any(r => r.State != 3);
             bConfig.Visible = st.DataDirOf(m) != null;
         }
 
@@ -1098,7 +1149,7 @@ namespace IsaacModManager
                 add(m.IsWorkshopFolder ? "如果你改過它的檔案，這次更新可能已經蓋掉了。\n" : "", Theme.Sub, false);
             }
             var twins = st.TwinsOf(m);
-            if (twins.Count > 0) add("✖ 同一個模組開了兩份：" + Names(twins) + "\n　建議只留一份。\n", Theme.Bad, true);
+            if (twins.Count > 0) add("✗ 同一個模組開了兩份：" + Names(twins) + "\n　建議只留一份。\n", Theme.Bad, true);
             if (m.WorkshopId != null)
             {
                 add("前置模組", Theme.Sub, true);
@@ -1109,9 +1160,9 @@ namespace IsaacModManager
                     string opt = r.Optional ? "可選，" : "";
                     if (r.State == 0) add("✓ " + r.Title + "（" + opt + "已開啟）", Theme.Ok, false);
                     else if (r.State == 3) add("✓ REPENTOGON 懺悔龍（" + opt + "遊戲已安裝）", Theme.Ok, false);
-                    else if (r.Optional) add("○ " + r.Title + "（可選，" + (r.State == 1 ? "沒開" : "沒訂閱") + "）", Theme.Sub, false);
+                    else if (r.Optional) add("○ " + r.Title + "（可選，" + (r.State == 1 ? "沒開" : r.State == 4 ? "遊戲還沒安裝" : "沒訂閱") + "）", Theme.Sub, false);
                     else if (r.State == 1) add("⚠ " + r.Title + "（有安裝但沒開）", Theme.Warn, false);
-                    else add("✖ " + r.Title + "（沒訂閱）", Theme.Bad, false);
+                    else add("✗ " + r.Title + (r.State == 4 ? "（遊戲還沒安裝）" : "（沒訂閱）"), Theme.Bad, false);
                 }
             }
             var needers = st.DependentsOf(m);
@@ -1395,8 +1446,10 @@ namespace IsaacModManager
             if (st.ChangedCount() == 0) return false;
             var off = new List<string>();
             var miss = new List<string>();
+            var rgon = st.Mods.Where(m => m.Want && st.LacksRgon(m)).ToList();
+            if (AskRgon(rgon, "照樣套用") != 1) return false;
             foreach (var m in st.Mods.Where(x => x.Want))
-                foreach (var r in (st.ReqsOf(m) ?? new List<ReqStatus>()).Where(x => x.Bad))
+                foreach (var r in (st.ReqsOf(m) ?? new List<ReqStatus>()).Where(x => x.Bad && x.State != 4))
                     (r.State == 1 ? off : miss).Add("・" + st.DisplayName(m) + " 需要「" + r.Title + "」");
             if (off.Count > 0)
             {
@@ -1480,15 +1533,28 @@ namespace IsaacModManager
             try
             {
                 var before = st.Mods.ToList();
-                if (!st.SyncFromDisk()) return;
-                PickDefaultPreset();
-                if (before.SequenceEqual(st.Mods)) { RefreshList(); return; }
-                int news = AfterReload();
-                if (st.Moved != null) SetHint("遊戲搬家了，已改用新的位置：" + st.Moved);
-                else SetHint("mods 資料夾有變動，已自動更新清單（現在 " + st.Mods.Count + " 個模組）。" + (news > 0 ? "有 " + news + " 個新加入或更新過，看左邊「最近更新」。" : ""));
-                st.Moved = null;
+                bool rgon = st.RgonInstalled, changed = st.SyncFromDisk();
+                bool justInstalled = !rgon && st.RgonInstalled;
+                if (rgon && !st.RgonInstalled) rgonOk = false; // 被移除了，之後要重新提醒
+                if (changed) ShowChanges(before);
+                if (justInstalled) RgonReady();
+                // 他去裝懺悔龍了：等他回到這個視窗再告訴他，不要在他操作啟動器時跳出來
+                if (rgonWaiting && st.RgonInstalled && InFront()) { rgonWaiting = false; Dlg.Tell(this, "懺悔龍裝好了。\n\n" + RgonNext()); }
             }
             catch (Exception ex) { SetHint("讀取 mods 資料夾時出錯：" + ex.Message); }
+        }
+
+        public static Func<IntPtr> Front = Native.GetForegroundWindow; // 測試時會換掉
+        bool InFront() { return Front() == Handle; }
+
+        void ShowChanges(List<Mod> before)
+        {
+            PickDefaultPreset();
+            if (before.SequenceEqual(st.Mods)) { RefreshList(); return; }
+            int news = AfterReload();
+            if (st.Moved != null) SetHint("遊戲搬家了，已改用新的位置：" + st.Moved);
+            else SetHint("mods 資料夾有變動，已自動更新清單（現在 " + st.Mods.Count + " 個模組）。" + (news > 0 ? "有 " + news + " 個新加入或更新過，看左邊「最近更新」。" : ""));
+            st.Moved = null;
         }
 
         // ---------- 視窗事件 ----------

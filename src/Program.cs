@@ -10,7 +10,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("以撒模組管理器")]
-[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.1.1.0")]
 
 namespace IsaacModManager
 {
@@ -151,6 +151,8 @@ namespace IsaacModManager
                 if (missing > 0) msg += "\n組合裡有 " + missing + " 個模組已經不在 mods 資料夾。";
                 int prob = st.Mods.Count(st.HasProblem);
                 if (prob > 0) msg += "\n注意：有 " + prob + " 個模組的前置有問題，打開管理器看「前置有問題」。";
+                int rgon = st.Mods.Count(m => m.Want && st.LacksRgon(m));
+                if (rgon > 0) msg += "\n注意：有 " + rgon + " 個模組需要懺悔龍（REPENTOGON），但遊戲還沒安裝它。";
                 if (errs.Count > 0) msg += "\n有 " + errs.Count + " 個沒改成功：\n" + string.Join("\n", errs.Take(12));
                 if (Store.GameRunning()) msg += "\n\n遊戲正開著，要整個關掉再開才會生效。";
             }

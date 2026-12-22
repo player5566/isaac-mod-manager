@@ -22,6 +22,8 @@ namespace IsaacModManager
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
         };
 
+        public static Func<string, List<string>> RootDirs = game => new List<string> { @"C:\", Path.GetPathRoot(game) };
+
         public static bool IsGame(string dir)
         {
             try { return !string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, GameExe)); } catch { return false; }
@@ -140,6 +142,9 @@ namespace IsaacModManager
         // 常見的放法：遊戲資料夾、桌面、下載，或它們裡面的一層資料夾
         public static string LauncherNearby(string gameDir)
         {
+            // 官網建議放在硬碟根目錄的 REPENTOGONLauncher
+            foreach (var root in RootDirs(gameDir))
+                try { string p = Path.Combine(root, "REPENTOGONLauncher", LauncherExe); if (File.Exists(p)) return p; } catch { }
             foreach (var d in new[] { gameDir }.Concat(UserDirs()))
                 try
                 {

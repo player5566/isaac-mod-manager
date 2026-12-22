@@ -82,9 +82,9 @@ namespace IsaacModManager
     public class ReqStatus
     {
         public string Id, Title;
-        public int State; // 0 已開 / 1 已安裝但沒開 / 2 沒訂閱 / 3 懺悔龍本體已裝
+        public int State; // 0 已開 / 1 已安裝但沒開 / 2 沒訂閱 / 3 懺悔龍本體已裝 / 4 遊戲還沒裝懺悔龍
         public bool Optional; // 使用者標成「可選」：照樣顯示，但不提醒、不自動勾
-        public bool Bad { get { return !Optional && (State == 1 || State == 2); } }
+        public bool Bad { get { return !Optional && (State == 1 || State == 2 || State == 4); } }
         public Mod Mod;
     }
 
@@ -162,7 +162,9 @@ namespace IsaacModManager
 
         bool HasRgon()
         {
-            return File.Exists(Path.Combine(GameDir, "zhlREPENTOGON.dll")) || Directory.Exists(Path.Combine(GameDir, "Repentogon"));
+            // 啟動器裝的在 Repentogon 資料夾；更早的版本直接放在遊戲資料夾，靠 dsound.dll 載入（只剩一個檔案就是移除後的殘留）
+            return File.Exists(Path.Combine(GameDir, @"Repentogon\zhlREPENTOGON.dll"))
+                || File.Exists(Path.Combine(GameDir, "zhlREPENTOGON.dll")) && File.Exists(Path.Combine(GameDir, "dsound.dll"));
         }
 
         // ---------- 讀寫資料檔 ----------
@@ -674,15 +676,15 @@ namespace IsaacModManager
             {
                 if (r.Id == m.WorkshopId) continue;
                 var s = new ReqStatus { Id = r.Id, Title = r.Title, State = 2 };
-                Mod dep = Provider(r.Id, m);
+                // 懺悔龍只看遊戲有沒有真的裝好。工作坊那個只是安裝檔，有沒有訂閱、開不開都不算數
+                Mod dep = r.Id == RgonId ? null : Provider(r.Id, m);
+                if (r.Id == RgonId) { s.Title = "REPENTOGON 懺悔龍"; s.State = RgonInstalled ? 3 : 4; }
                 if (dep != null)
                 {
                     s.Mod = dep;
                     s.Title = DisplayName(dep);
                     s.State = dep.Want ? 0 : 1;
                 }
-                // 懺悔龍：遊戲本體裝好了就算有，工作坊那個空殼模組關著也沒關係
-                if (r.Id == RgonId && RgonInstalled) s.State = 3;
                 s.Optional = IsOptional(m, r.Id);
                 list.Add(s);
             }
@@ -716,10 +718,17 @@ namespace IsaacModManager
             return res;
         }
 
+        // 需要懺悔龍，但遊戲還沒裝
+        public bool LacksRgon(Mod m)
+        {
+            var r = RgonInstalled ? null : ReqsOf(m);
+            return r != null && r.Any(x => x.State == 4 && x.Bad);
+        }
+
         // 關掉 m 之後，哪些開著的模組會真的缺前置（還有另一份開著就不算）
         public List<Mod> BrokenBy(Mod m)
         {
-            if (m.WorkshopId == null || (m.WorkshopId == RgonId && RgonInstalled)) return new List<Mod>();
+            if (m.WorkshopId == null || m.WorkshopId == RgonId) return new List<Mod>();
             if (ById[m.WorkshopId].Any(x => x != m && x.Want)) return new List<Mod>();
             return DependentsOf(m, true).Where(x => x.Want).ToList();
         }
