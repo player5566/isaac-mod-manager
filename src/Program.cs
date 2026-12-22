@@ -10,7 +10,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("以撒模組管理器")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 
 namespace IsaacModManager
 {
@@ -82,7 +82,9 @@ namespace IsaacModManager
                 if (!mine) { wake.Set(); return; }
 
                 Store st;
-                try { st = new Store(dir, opt.ModsDir); }
+                bool window = opt.ApplyPreset == null && opt.Snapshot == null;
+                try { st = new Store(dir, opt.ModsDir, window ? AskGame : (Func<string>)null, window); }
+                catch (OperationCanceledException) { return; }
                 catch (Exception ex)
                 {
                     Show(opt, "讀取模組失敗：\n\n" + ex.Message, MessageBoxIcon.Error);
@@ -109,6 +111,23 @@ namespace IsaacModManager
                 Application.Run(form);
                 reg.Unregister(null);
             }
+        }
+
+        // 自動找不到遊戲時才會出現
+        static string AskGame()
+        {
+            Dlg.Init();
+            Theme.Set(true);
+            string text = "找不到以撒裝在哪裡。\n管理器旁邊和 Steam 的遊戲庫都找過了。\n\n請選擇遊戲資料夾，就是裡面有 " + Locate.GameExe + " 的那個。";
+            while (Dlg.Choose(null, text, "選擇資料夾…", "結束") == 0)
+                using (var d = new FolderBrowserDialog { Description = "選擇以撒的遊戲資料夾（裡面有 " + Locate.GameExe + "）", ShowNewFolderButton = false })
+                {
+                    if (d.ShowDialog() != DialogResult.OK) continue;
+                    string g = Locate.FromPick(d.SelectedPath);
+                    if (g != null) return g;
+                    text = "這裡沒有 " + Locate.GameExe + "：\n" + d.SelectedPath + "\n\n在 Steam 的以撒上按右鍵 → 管理 → 瀏覽本機檔案，打開的就是遊戲資料夾。";
+                }
+            return null;
         }
 
         static void Show(Options opt, string msg, MessageBoxIcon icon)

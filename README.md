@@ -17,7 +17,8 @@
 - **排序**：名稱、開關狀態、上次更新、加入時間、前置狀態、資料夾，或自己拖曳排順序。
 - **最近更新**：列出新加入和更新過的模組。自己改過模組檔案的人，可以知道哪些可能被更新蓋掉了。
 - **模組設定**：用表格修改模組的存檔（JSON 格式的才行）。每次儲存前自動備份，遊戲開著時不能儲存。
-- **開始遊戲**：有裝 [REPENTOGON](https://repentogon.com/)（懺悔龍）啟動器的話，會自動按下它的「Launch game」。
+- **開始遊戲**：有裝 [REPENTOGON](https://repentogon.com/)（懺悔龍）啟動器的話，會自動按下它的「Launch game」。找不到啟動器時可以自己指定位置。
+- **自動偵測**：自動找到遊戲（包含裝在其他硬碟的），遊戲搬家後會重新找。管理器開著時，模組新增、消失、更新、資料夾改名都會自己更新清單。
 - 自訂名稱與備註、搜尋、復原上次套用、深色與淺色主題。
 
 <details>
@@ -29,24 +30,19 @@
 
 ## 安裝
 
-需要 Windows 10 或 11。不用另外安裝任何東西，編譯用的是 Windows 內建的 .NET Framework。
+需要 Windows 10 或 11，不用另外安裝任何東西。
 
-1. 在 Steam 的以撒上按右鍵 → 管理 → 瀏覽本機檔案，打開遊戲資料夾。
-2. 在裡面建立 `ModManager` 資料夾，把這個專案的內容放進去。放好之後應該長這樣：
+1. 到 [Releases](https://github.com/player5566/isaac-mod-manager/releases/latest) 下載 `ModManager.exe`。
+2. 建立一個資料夾把它放進去，例如遊戲資料夾裡的 `ModManager`。組合和設定會存在同一個資料夾，所以不要直接丟在桌面或「下載」裡。
+3. 點兩下打開。它會自己找到遊戲；真的找不到時，會請你選遊戲資料夾。
 
-   ```
-   The Binding of Isaac Rebirth\
-   ├─ isaac-ng.exe
-   ├─ mods\
-   └─ ModManager\
-      ├─ README.md
-      └─ src\
-         └─ build.bat
-   ```
+- 請不要放進 `mods` 資料夾，遊戲會把它當成模組。
+- 程式沒有數位簽章，第一次打開時 Windows 可能會跳出「Windows 已保護您的電腦」。不放心的話，可以照下面的方法自己編譯。
+- 更新時關掉管理器，用新的 `ModManager.exe` 蓋掉舊的就好，組合和設定會留著。
 
-3. 對 `src\build.bat` 點兩下，`ModManager` 裡就會出現 `ModManager.exe`。
+### 自己編譯
 
-請不要放進 `mods` 資料夾，遊戲會把它當成模組。
+下載原始碼，對 `src\build.bat` 點兩下，`src` 的上一層就會出現 `ModManager.exe`。用的是 Windows 內建的 .NET Framework 編譯器。
 
 ## 使用時要知道的事
 
@@ -61,7 +57,9 @@
 
 - 組合、分類等資料都存在 `ModManager` 資料夾裡，不會上傳。
 - 只會連線到 Steam，用來讀取模組的標籤、縮圖和前置。
-- 按「開始遊戲」時，會讀取本機的 Steam 設定檔，尋找啟動選項裡的 REPENTOGON 啟動器位置，不會修改它。
+- 會讀取 Steam 的安裝位置和遊戲庫清單，用來找到遊戲。
+- 按「開始遊戲」時，會讀取 Steam 啟動選項來找 REPENTOGON 啟動器。沒設定的話，會看遊戲資料夾、桌面和「下載」裡有沒有。
+- 以上都只讀取，不會修改。
 - 加上 `--offline` 參數啟動，就完全不會自己連線。
 
 ## 原始碼
@@ -74,6 +72,7 @@ C# 5、WinForms，沒有外部套件。
 | `MainForm.cs` | 主視窗 |
 | `Online.cs` | 向 Steam 查詢 |
 | `Launcher.cs` | 開始遊戲 |
+| `Locate.cs` | 尋找遊戲和啟動器的位置 |
 | `ConfigForm.cs` | 模組設定編輯 |
 | `Ui.cs` | 主題和共用元件 |
 | `Program.cs` | 進入點、命令列參數 |

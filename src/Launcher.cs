@@ -6,10 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace IsaacModManager
@@ -130,37 +128,6 @@ namespace IsaacModManager
                 using (p) try { return p.MainModule.FileName; } catch { }
             return null;
         }
-
-        // Steam 啟動選項裡指定的啟動器位置；沒設定就是 null
-        public static string PathInSteamOptions(string gameDir)
-        {
-            try
-            {
-                var ud = new DirectoryInfo(Path.GetFullPath(Path.Combine(gameDir, @"..\..\..\userdata")));
-                if (!ud.Exists) return null;
-                foreach (var f in ud.GetDirectories().Select(d => new FileInfo(Path.Combine(d.FullName, @"config\localconfig.vdf"))).Where(f => f.Exists && f.Length < 60000000).OrderByDescending(f => f.LastWriteTimeUtc))
-                {
-                    string text;
-                    using (var fs = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                    using (var r = new StreamReader(fs, Encoding.UTF8)) text = r.ReadToEnd();
-                    string p = FindPath(text);
-                    if (p != null) return p;
-                }
-            }
-            catch { }
-            return null;
-        }
-
-        public static string FindPath(string vdf)
-        {
-            foreach (Match m in Regex.Matches(vdf, "\"LaunchOptions\"[ \\t]*\"((?:\\\\.|[^\"\\\\\\r\\n])*)\""))
-            {
-                string v = Regex.Replace(m.Groups[1].Value, @"\\(.)", "$1");
-                var x = Regex.Match(v, @"[A-Za-z]:[\\/][^""<>|?*]*?REPENTOGONLauncher\.exe", RegexOptions.IgnoreCase);
-                if (x.Success) return x.Value;
-            }
-            return null;
-        }
     }
 
     public partial class MainForm
@@ -196,27 +163,50 @@ namespace IsaacModManager
         // 回傳 true = 啟動器會出現，接著等它的按鈕
         bool StartLauncher()
         {
-            const string steam = "steam://rungameid/250900";
-            string inSteam = Launcher.PathInSteamOptions(st.GameDir), known = st.Settings.LauncherPath;
-            if (inSteam != null)
+            string inSteam = Locate.LauncherInSteam(st.GameDir), known = st.Settings.LauncherPath;
+            if (inSteam != null && File.Exists(inSteam))
             {
-                if (!File.Exists(inSteam))
-                {
-                    Dlg.Tell(this, "Steam 啟動選項指定的懺悔龍啟動器不見了：\n" + inSteam + "\n\n把它放回去，或到 Steam 的遊戲內容 → 啟動選項改成新的位置。");
-                    return false;
-                }
-                // 經過 Steam 開，Steam 介面和好友邀請才會正常
-                StartProc(steam, "");
+                StartProc(SteamRun, ""); // 經過 Steam 開，Steam 介面和好友邀請才會正常
                 return true;
             }
-            if (known != null && File.Exists(known))
+            if (known == null || !File.Exists(known)) known = st.Settings.NoLauncher ? null : Locate.LauncherNearby(st.GameDir);
+            if (known == null && st.RgonInstalled && !st.Settings.NoLauncher)
             {
-                StartProc(known, "--isaac=\"" + Path.Combine(st.GameDir, "isaac-ng.exe") + "\"");
+                string why = inSteam != null ? "Steam 啟動選項指定的懺悔龍啟動器不見了：\n" + inSteam : "找不到懺悔龍啟動器（" + Locate.LauncherExe + "）。";
+                int a = Dlg.Choose(this, why + "\n\n如果它在別的地方，可以自己指定位置。", "指定位置…", "以後都直接從 Steam 開", "取消");
+                if (a == 2) return false;
+                if (a == 0) { if (!PickLauncher()) return false; known = st.Settings.LauncherPath; }
+                else { st.Settings.NoLauncher = true; SafeSaveSettings(); }
+            }
+            if (known != null)
+            {
+                StartProc(known, "--isaac=\"" + Path.Combine(st.GameDir, Locate.GameExe) + "\"");
                 return true;
             }
-            StartProc(steam, "");
-            SetHint("找不到懺悔龍啟動器，這次由 Steam 直接開。先手動開一次懺悔龍啟動器再按這裡，之後就會記住。");
+            StartProc(SteamRun, "");
+            SetHint("正在請 Steam 開啟遊戲…");
             return false;
+        }
+
+        const string SteamRun = "steam://rungameid/250900";
+
+        // 測試時會換掉，不跳選檔視窗
+        public static Func<IWin32Window, string, string> AskFile = (owner, start) =>
+        {
+            using (var d = new OpenFileDialog { Title = "選擇懺悔龍啟動器", Filter = "懺悔龍啟動器|" + Locate.LauncherExe, InitialDirectory = start })
+                return d.ShowDialog(owner) == DialogResult.OK ? d.FileName : null;
+        };
+
+        bool PickLauncher()
+        {
+            string old = st.Settings.LauncherPath, p = AskFile(this, old != null && File.Exists(old) ? Path.GetDirectoryName(old) : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            if (p == null) return false;
+            if (!Path.GetFileName(p).Equals(Locate.LauncherExe, StringComparison.OrdinalIgnoreCase)) { Dlg.Tell(this, "這不是 " + Locate.LauncherExe + "。"); return false; }
+            st.Settings.LauncherPath = p;
+            st.Settings.NoLauncher = false;
+            SafeSaveSettings();
+            SetHint("已記住懺悔龍啟動器的位置：" + p);
+            return true;
         }
 
         void WatchLauncher()
@@ -251,7 +241,7 @@ namespace IsaacModManager
                     {
                         saved = true;
                         string p = Launcher.RunningPath();
-                        if (p != null && p != st.Settings.LauncherPath) { st.Settings.LauncherPath = p; SafeSaveSettings(); }
+                        if (p != null && p != st.Settings.LauncherPath) { st.Settings.LauncherPath = p; st.Settings.NoLauncher = false; SafeSaveSettings(); }
                     }
                     if (l.Asking) { ready = 0; SetHint("懺悔龍啟動器跳出了視窗，先回答它，之後會接著開。"); return; }
                     if (clicked) return;

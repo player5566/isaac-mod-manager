@@ -41,6 +41,8 @@ namespace IsaacModManager
         public string Sort { get; set; }  // name / on / updated / added / deps / folder / custom
         public bool SortReverse { get; set; }
         public string LauncherPath { get; set; } // 上次看到的懺悔龍啟動器
+        public bool NoLauncher { get; set; }     // 使用者說不用啟動器，直接從 Steam 開
+        public string GamePath { get; set; }     // 遊戲不在管理器旁邊時，記住它在哪
         public List<string> Order { get; set; } // 自訂順序（模組資料夾）
         public int WindowWidth { get; set; }
         public int WindowHeight { get; set; }
@@ -72,6 +74,7 @@ namespace IsaacModManager
     {
         public string Folder, OrigName, Dir, WorkshopId, Version, Description, ThumbFile, DataName;
         public bool IsWorkshopFolder, OnDisk, Want;
+        public DateTime MetaTime;       // metadata.xml 的修改時間，用來發現更新
         public DateTime Updated, Added; // 讀不到時是 DateTime.MinValue
         public string Flag { get { return Path.Combine(Dir, "disable.it"); } }
     }
@@ -99,19 +102,23 @@ namespace IsaacModManager
         public Settings Settings;
         public DepCache Deps;
         public bool RgonInstalled;
+        public string Moved;       // 剛發現遊戲搬家時，新的位置
+        readonly bool search;      // 可以自己到 Steam 遊戲庫找遊戲
+        bool located;              // 遊戲位置是自動找到的，搬家時可以再找一次
         public string LoadWarning; // 資料檔壞掉、改用備份時給使用者看的說明
 
         readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         DateTime presetsStamp;
         static readonly string[] ThumbNames = { "thumb.png", "thumbnail.png", "preview.png", "icon.png", "logo.png", "cover.png", "thumb.jpg", "preview.jpg" };
 
-        public Store(string toolDir, string modsDir)
+        public Store(string toolDir, string modsDir) : this(toolDir, modsDir, null, false) { }
+
+        // askGame：自動找不到遊戲時，請使用者自己選；回傳 null 代表不選了
+        public Store(string toolDir, string modsDir, Func<string> askGame, bool search)
         {
+            this.search = search;
             ToolDir = toolDir.TrimEnd('\\');
-            GameDir = Directory.GetParent(ToolDir).FullName;
-            ModsDir = string.IsNullOrEmpty(modsDir) ? Path.Combine(GameDir, "mods") : modsDir;
             CacheDir = Path.Combine(ToolDir, "cache");
-            RgonInstalled = File.Exists(Path.Combine(GameDir, "zhlREPENTOGON.dll")) || Directory.Exists(Path.Combine(GameDir, "Repentogon"));
 
             LoadPresets();
 
@@ -128,7 +135,34 @@ namespace IsaacModManager
             Deps = Load<DepCache>("deps.json");
             if (Deps.Items == null) Deps.Items = new Dictionary<string, DepEntry>();
 
+            if (!string.IsNullOrEmpty(modsDir))
+            {
+                SetGame(Directory.GetParent(ToolDir).FullName);
+                ModsDir = modsDir;
+            }
+            else
+            {
+                string g = Locate.Game(ToolDir, Settings.GamePath, search);
+                if (g == null && askGame != null && (g = askGame()) == null) throw new OperationCanceledException();
+                if (g == null) throw new DirectoryNotFoundException("找不到以撒裝在哪裡。打開管理器，它會請你選遊戲資料夾。");
+                located = true;
+                SetGame(g);
+            }
             LoadMods();
+        }
+
+        void SetGame(string dir)
+        {
+            GameDir = dir;
+            ModsDir = Path.Combine(dir, "mods");
+            RgonInstalled = HasRgon();
+            var parent = Directory.GetParent(ToolDir);
+            if (located) Settings.GamePath = parent != null && parent.FullName.Equals(dir, StringComparison.OrdinalIgnoreCase) ? null : dir;
+        }
+
+        bool HasRgon()
+        {
+            return File.Exists(Path.Combine(GameDir, "zhlREPENTOGON.dll")) || Directory.Exists(Path.Combine(GameDir, "Repentogon"));
         }
 
         // ---------- 讀寫資料檔 ----------
@@ -226,6 +260,7 @@ namespace IsaacModManager
 
         List<string> ModDirs()
         {
+            if (located && !Directory.Exists(ModsDir) && Locate.IsGame(GameDir)) return new List<string>(); // 遊戲在，只是還沒裝過模組
             return Directory.GetDirectories(ModsDir).Where(d => !Path.GetFileName(d).StartsWith(".")).ToList();
         }
 
@@ -262,8 +297,16 @@ namespace IsaacModManager
         public bool SyncFromDisk()
         {
             bool changed = RefreshPresets();
+            if (located && !Locate.IsGame(GameDir))
+            {
+                // 遊戲被搬走了，再找一次。找不到就先維持原樣（可能只是 Steam 正在更新）
+                string g = Locate.Game(ToolDir, null, search);
+                if (g != null && !g.Equals(GameDir, StringComparison.OrdinalIgnoreCase)) { SetGame(g); Moved = g; }
+            }
+            bool rgon = HasRgon();
+            if (rgon != RgonInstalled) { RgonInstalled = rgon; changed = true; }
             var names = new HashSet<string>(ModDirs().Select(Path.GetFileName), StringComparer.OrdinalIgnoreCase);
-            if (names.Count != Mods.Count || Mods.Any(m => !names.Contains(m.Folder)))
+            if (Moved != null || names.Count != Mods.Count || Mods.Any(m => !names.Contains(m.Folder) || MetaChanged(m)))
             {
                 var pending = Mods.Where(m => m.Want != m.OnDisk).ToDictionary(m => m.Folder, m => m.Want, StringComparer.OrdinalIgnoreCase);
                 LoadMods();
@@ -279,6 +322,20 @@ namespace IsaacModManager
                 changed = true;
             }
             return changed;
+        }
+
+        // 剛寫到一半的先不讀，下一次再看
+        static bool MetaChanged(Mod m)
+        {
+            var t = MetaTimeOf(m);
+            if (t == m.MetaTime) return false;
+            double age = (DateTime.UtcNow - t).TotalSeconds;
+            return age < 0 || age > 2;
+        }
+
+        static DateTime MetaTimeOf(Mod m)
+        {
+            try { return File.GetLastWriteTimeUtc(Path.Combine(m.Dir, "metadata.xml")); } catch { return m.MetaTime; }
         }
 
         // Steam 自己記的「這個工作坊項目最後更新的時間」。讀不到也沒關係，會改看檔案日期。
@@ -362,6 +419,7 @@ namespace IsaacModManager
 
         static void ReadMetadata(Mod m)
         {
+            m.MetaTime = MetaTimeOf(m);
             string meta = Path.Combine(m.Dir, "metadata.xml");
             if (!File.Exists(meta)) return;
             try
@@ -452,6 +510,7 @@ namespace IsaacModManager
             foreach (var m in Mods)
             {
                 string v = m.Version ?? "", old;
+                if (!first && !seen.ContainsKey(m.Folder) && !AdoptOldName(m)) continue; // 組合存不下來，下次再試
                 if (!seen.TryGetValue(m.Folder, out old)) { if (!first) { Settings.News[m.Folder] = NewMark; found++; } }
                 else if (old != v)
                 {
@@ -463,6 +522,49 @@ namespace IsaacModManager
             foreach (var k in seen.Keys.Where(k => !ByFolder.ContainsKey(k)).ToList()) seen.Remove(k);
             foreach (var k in Settings.News.Keys.Where(k => !ByFolder.ContainsKey(k)).ToList()) Settings.News.Remove(k);
             return found;
+        }
+
+        // 資料夾改名後（作者改了資料夾名稱，或只差大小寫），用結尾的工作坊編號認出是同一個，
+        // 把分類、自訂名稱、組合裡的舊名字都換成新的。只處理第一次看到的資料夾，才不會搶走別份的設定。
+        bool AdoptOldName(Mod m)
+        {
+            var seen = Settings.SeenVersions;
+            var keys = seen.Keys.Concat(Settings.Assign.Keys).Concat(Settings.CustomNames.Keys).Concat(Settings.Notes.Keys).Concat(Settings.OptionalReqs.Keys)
+                .Concat(Settings.Order ?? new List<string>()).Concat(Presets.presets.SelectMany(p => p.Mods)).Where(k => k != null).Distinct();
+            string tail = m.IsWorkshopFolder ? m.Folder.Substring(m.Folder.LastIndexOf('_')) : null;
+            var olds = keys.Where(k => k != m.Folder && (k.Equals(m.Folder, StringComparison.OrdinalIgnoreCase) || tail != null && !ByFolder.ContainsKey(k) && k.EndsWith(tail, StringComparison.Ordinal))).ToList();
+            if (olds.Count == 0) return true;
+
+            var set = new HashSet<string>(olds);
+            var backup = Presets.presets.ToDictionary(p => p, p => p.Mods);
+            bool any = false;
+            foreach (var p in Presets.presets.Where(p => p.Mods.Any(set.Contains)))
+            {
+                p.Mods = p.Mods.Select(f => set.Contains(f) ? m.Folder : f).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                any = true;
+            }
+            if (any)
+                try { SavePresets(); }
+                catch { foreach (var k in backup) k.Key.Mods = k.Value; return false; }
+            foreach (var o in olds)
+            {
+                Rename(seen, o, m.Folder);
+                Rename(Settings.Assign, o, m.Folder);
+                Rename(Settings.CustomNames, o, m.Folder);
+                Rename(Settings.Notes, o, m.Folder);
+                Rename(Settings.OptionalReqs, o, m.Folder);
+                Rename(Settings.News, o, m.Folder);
+            }
+            if (Settings.Order != null) Settings.Order = Settings.Order.Select(f => f != null && set.Contains(f) ? m.Folder : f).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return true;
+        }
+
+        static void Rename<T>(Dictionary<string, T> d, string from, string to)
+        {
+            T v;
+            if (!d.TryGetValue(from, out v)) return;
+            d.Remove(from);
+            if (!d.ContainsKey(to)) d[to] = v;
         }
 
         // ---------- 組合 ----------

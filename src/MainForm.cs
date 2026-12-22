@@ -46,6 +46,8 @@ namespace IsaacModManager
         Dictionary<string, int> orderIndex;
         Mod detailMod;
         TreeNode dragHover;
+        Timer liveTimer;
+        int menusOpen;
 
         // 代號、選單上的字、對應的欄位（-1 = 沒有）
         static readonly object[][] SortModes = {
@@ -78,13 +80,12 @@ namespace IsaacModManager
         {
             st = store;
             opt = options;
-            using (var g = Graphics.FromHwnd(IntPtr.Zero)) S = g.DpiX / 96f;
-            fN = new Font("Microsoft JhengHei UI", 10f);
+            Dlg.Init();
+            S = Dlg.S;
+            fN = Dlg.Font;
             fB = new Font("Microsoft JhengHei UI", 10f, FontStyle.Bold);
             fTitle = new Font("Microsoft JhengHei UI", 14f, FontStyle.Bold);
             fSmall = new Font("Microsoft JhengHei UI", 8.75f);
-            Dlg.Font = fN;
-            Dlg.S = S;
             Theme.Set((opt.Theme ?? st.Settings.Theme) != "light");
             ToolStripManager.Renderer = Theme.Renderer;
 
@@ -246,7 +247,7 @@ namespace IsaacModManager
             lv.DragOver += OnListDragOver;
             lv.DragDrop += OnListDragDrop;
             lv.DragLeave += (s, e) => SetDropGap(-1);
-            var lvMenu = new ContextMenuStrip { Font = fN };
+            var lvMenu = MakeMenu();
             lvMenu.Opening += (s, e) => { if (SelectedMods().Count == 0) { e.Cancel = true; return; } FillModMenu(lvMenu); e.Cancel = false; };
             lv.ContextMenuStrip = lvMenu;
             mid.Controls.Add(bar, 0, 0);
@@ -336,6 +337,8 @@ namespace IsaacModManager
         ContextMenuStrip MakeMenu(params ToolStripItem[] items)
         {
             var m = new ContextMenuStrip { Font = fN };
+            m.Opened += (s, e) => menusOpen++;
+            m.Closed += (s, e) => menusOpen--;
             m.Items.AddRange(items);
             return m;
         }
@@ -836,7 +839,7 @@ namespace IsaacModManager
 
         void BuildTreeMenu()
         {
-            var menu = new ContextMenuStrip { Font = fN };
+            var menu = MakeMenu();
             menu.Opening += (s, e) =>
             {
                 var n = tree.SelectedNode;
@@ -1436,6 +1439,7 @@ namespace IsaacModManager
                 Item("把「最近更新」全部標成看過了", ClearNews, st.Settings.News.Count > 0),
                 new ToolStripSeparator(),
                 Item("重新讀取 mods 資料夾", Reload),
+                Item("指定懺悔龍啟動器的位置…", () => PickLauncher()),
                 Item("開啟 mods 資料夾", () => OpenFolder(st.ModsDir)),
                 Item("開啟管理器資料夾", () => OpenFolder(st.ToolDir)));
         }
@@ -1458,15 +1462,16 @@ namespace IsaacModManager
             SetHint("已重新讀取 mods 資料夾（" + st.Mods.Count + " 個模組）。");
         }
 
-        void AfterReload()
+        int AfterReload()
         {
-            st.UpdateNews();
+            int news = st.UpdateNews();
             SafeSaveSettings();
             picFor = null;
             PickDefaultPreset();
             RefreshList();
             LoadIcons(st.Mods);
             if (!opt.Offline && st.Mods.Any(st.NeedsCheck)) { var _ = CheckOnline(null); }
+            return news;
         }
 
         // 切回這個視窗時，跟硬碟對一次（遊戲裡的選單、桌面捷徑、Steam 都可能改過）
@@ -1474,11 +1479,14 @@ namespace IsaacModManager
         {
             try
             {
-                var before = st.Mods.Select(m => m.Folder).ToList();
+                var before = st.Mods.ToList();
                 if (!st.SyncFromDisk()) return;
                 PickDefaultPreset();
-                if (before.SequenceEqual(st.Mods.Select(m => m.Folder))) RefreshList();
-                else { AfterReload(); SetHint("mods 資料夾有變動，已自動更新清單（現在 " + st.Mods.Count + " 個模組）。"); }
+                if (before.SequenceEqual(st.Mods)) { RefreshList(); return; }
+                int news = AfterReload();
+                if (st.Moved != null) SetHint("遊戲搬家了，已改用新的位置：" + st.Moved);
+                else SetHint("mods 資料夾有變動，已自動更新清單（現在 " + st.Mods.Count + " 個模組）。" + (news > 0 ? "有 " + news + " 個新加入或更新過，看左邊「最近更新」。" : ""));
+                st.Moved = null;
             }
             catch (Exception ex) { SetHint("讀取 mods 資料夾時出錯：" + ex.Message); }
         }
@@ -1489,6 +1497,10 @@ namespace IsaacModManager
         {
             ready = true;
             FitColumns();
+            // 視窗一直開著時，每隔幾秒也對一次硬碟。正在操作（選單、對話框、按著滑鼠）時先不動
+            liveTimer = new Timer { Interval = 4000 };
+            liveTimer.Tick += (s, x) => { if (opt.Snapshot == null && WindowState != FormWindowState.Minimized && CanFocus && menusOpen == 0 && MouseButtons == MouseButtons.None) SyncNow(); };
+            liveTimer.Start();
             if (lv.Items.Count > 0)
             {
                 var target = lv.Items.Cast<ListViewItem>().FirstOrDefault(it => opt.Select != null && ((Mod)it.Tag).Folder.IndexOf(opt.Select, StringComparison.OrdinalIgnoreCase) >= 0) ?? lv.Items[0];
@@ -1526,6 +1538,7 @@ namespace IsaacModManager
             SafeSaveSettings();
             if (depsDirty) try { st.SaveDeps(); } catch { }
             if (playTimer != null) { playTimer.Dispose(); playTimer = null; Launcher.Unpin(); }
+            if (liveTimer != null) liveTimer.Dispose();
         }
 
         void OnKey(object sender, KeyEventArgs e)

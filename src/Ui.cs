@@ -452,6 +452,13 @@ namespace IsaacModManager
 
         public static int Px(double v) { return (int)Math.Round(v * S); }
 
+        public static void Init()
+        {
+            if (Font != null) return;
+            using (var g = Graphics.FromHwnd(IntPtr.Zero)) S = g.DpiX / 96f;
+            Font = new Font("Microsoft JhengHei UI", 10f);
+        }
+
         public static FlatButton Button(string text, Look look = Look.Normal)
         {
             return new FlatButton { Text = text, Look = look, Font = Font, Padding = new Padding(Px(10), Px(5), Px(10), Px(5)), Margin = new Padding(Px(3)) };
@@ -501,6 +508,7 @@ namespace IsaacModManager
                 f.CancelButton = bs[bs.Length - 1];
                 f.Shown += (s, e) => def.Focus();
                 Theme.Apply(f);
+                if (owner == null) { f.StartPosition = FormStartPosition.CenterScreen; f.ShowInTaskbar = true; }
                 f.ShowDialog(owner);
                 return res;
             }
