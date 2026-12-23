@@ -3,7 +3,7 @@
 《The Binding of Isaac: Repentance / Repentance+》的模組管理器，Windows 用，介面是繁體中文。
 模組很多、常常要換一組來玩的人，可以用它存組合、一鍵切換。
 
-*A Windows mod manager for The Binding of Isaac: Repentance(+): presets, folders, dependency checks, sorting and a mod save editor. The interface is in Traditional Chinese only.*
+*A Windows mod manager for The Binding of Isaac: Repentance(+): presets, folders, dependency checks, sorting and an in-app editor for mod settings. The interface is in Traditional Chinese only.*
 
 ![深色主題](docs/dark.png)
 
@@ -18,7 +18,7 @@
 - **排序**：名稱、開關狀態、上次更新、加入時間、前置狀態、資料夾，或自己拖曳排順序。
 - **變動摘要**：啟動時如果有模組更新、新增或移除，會列出是哪些；重新掃描（F5）時也會。可以在「工具」關掉啟動時的提示。
 - **最近更新**：列出新加入和更新過的模組。自己改過模組檔案的人，可以知道哪些可能被更新蓋掉了。
-- **模組設定**：用表格修改模組的存檔（JSON 格式的才行）。每次儲存前自動備份，遊戲開著時不能儲存。
+- **模組設定**：不用進遊戲就能改模組的設定，有名稱、說明和開關。每次儲存前自動備份，遊戲開著時不能儲存。哪些模組能用，看下面的[模組設定](#模組設定)。
 - **開始遊戲**：有裝 [REPENTOGON](https://repentogon.com/)（懺悔龍）啟動器的話，會自動按下它的「Launch game」。找不到啟動器時可以自己指定位置。
 - **自動偵測**：自動找到遊戲（包含裝在其他硬碟的），遊戲搬家後會重新找。管理器開著時，模組新增、消失、更新、資料夾改名都會自己更新清單。
 - **檢查新版**：大約每天問一次 GitHub 有沒有新版管理器，有才提醒，不會自己下載或替換檔案。可以在「工具」關掉。
@@ -30,6 +30,27 @@
 ![淺色主題](docs/light.png)
 
 </details>
+
+## 模組設定
+
+![模組設定](docs/config.png)
+
+（圖中是道具說明模組 External Item Descriptions 的設定，中文是該模組作者寫的，簡體轉成繁體。）
+
+名稱和說明是從模組自己的程式碼讀出來的，只當成文字讀，不會執行。看得懂這三種選單：
+
+- Mod Config Menu
+- Dead Sea Scrolls
+- REPENTOGON 的 ImGui 選單
+
+中文的來源依序是：
+
+1. 模組作者自己寫的中文（簡體會轉成繁體）。
+2. 內附的中文說明，寫在 `src/guide-zh.txt`，例如 Co-op Enhanced、MinimapAPI、Fiend Folio、Enhanced Boss Bars。
+3. 你有裝的漢化模組。
+4. 都沒有的話，顯示作者寫的原文，多半是英文。
+
+**不是每個模組都能用。** 作者的寫法太特別時會讀不到，或只讀到一部分，沒列出來的請在遊戲裡調整。按「進階」可以看存檔的原始內容。
 
 ## 安裝
 
@@ -55,7 +76,7 @@
 - Steam 對查詢的限制很嚴，大約查 20 個模組就會被擋幾分鐘。第一次檢查前置會在背景慢慢查完，不影響操作。
 - 前置只認作者有在工作坊列出來的項目，懺悔龍也一樣。
 - 裝好懺悔龍後，管理器不用重開，會自己發現；遊戲如果開著，要整個關掉，再按「開始遊戲」。
-- 模組存檔裡可能混著遊戲進度，看不懂的值不要亂改。
+- 「進階」裡的模組存檔可能混著遊戲進度，看不懂的值不要亂改。
 
 ## 資料與隱私
 
@@ -80,7 +101,11 @@ C# 5、WinForms，沒有外部套件。
 | `Update.cs` | 檢查管理器新版 |
 | `Launcher.cs` | 開始遊戲 |
 | `Locate.cs` | 尋找遊戲和啟動器的位置 |
-| `ConfigForm.cs` | 模組設定編輯 |
+| `ConfigForm.cs` | 模組設定視窗、存檔讀寫 |
+| `HintList.cs` | 模組設定的清單畫面 |
+| `Guide.cs` | 從模組的程式碼讀出設定的名稱和說明 |
+| `Companions.cs` | 借用漢化模組寫的中文 |
+| `guide-zh.txt` | 內附的中文說明 |
 | `Ui.cs` | 主題和共用元件 |
 | `Program.cs` | 進入點、命令列參數 |
 
@@ -94,4 +119,4 @@ C# 5、WinForms，沒有外部套件。
 
 ## 聲明
 
-這是玩家自製的非官方工具，和遊戲開發商、Steam、REPENTOGON 團隊都沒有關係。
+這是玩家自製的非官方工具，和遊戲開發商、Steam、REPENTOGON 團隊、各模組的作者都沒有關係。

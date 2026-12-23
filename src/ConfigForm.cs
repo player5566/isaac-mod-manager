@@ -229,6 +229,8 @@ namespace IsaacModManager
     {
         public readonly string File, BackupDir;
         public JNode Root;
+        public string[] Keys;       // 存檔只是一串數字時，每一格的代號（Guide.ListKeys）
+        string[] parts;             // 那一串數字原本的樣子，存檔時只換有改的那幾格
         byte[] loaded;
         const int Keep = 20;
 
@@ -237,14 +239,32 @@ namespace IsaacModManager
         public void Load()
         {
             Root = null;
+            parts = null;
             loaded = System.IO.File.ReadAllBytes(File);
             string text;
             // 嚴格解碼：有不是 UTF-8 的內容就不給編輯，不然存回去會把那些字變成亂碼
             try { text = new UTF8Encoding(false, true).GetString(loaded); }
             catch (ArgumentException) { throw new FormatException("裡面有不是文字的資料"); }
+            if (Keys != null && ReadList(text)) return;
             var r = Json.Parse(text);
             if (!r.IsContainer) throw new FormatException("裡面沒有設定項目");
             Root = r;
+        }
+
+        // 「1,\r\n0,\r\n33」：格數和內容完全對得上才認，免得把別的東西當成設定
+        bool ReadList(string text)
+        {
+            var p = text.Split(',');
+            if (p.Length != Keys.Length || p.Any(x => !Regex.IsMatch(x, @"^\s*-?\d+(\.\d+)?\s*$"))) return false;
+            parts = p;
+            Root = new JNode { Kind = 'o', Props = p.Select((x, i) => new KeyValuePair<string, JNode>(Keys[i], new JNode { Kind = 'n', Num = x.Trim() })).ToList() };
+            return true;
+        }
+
+        public string Text()
+        {
+            if (parts == null) return Json.Write(Root);
+            return string.Join(",", parts.Select((x, i) => { string old = x.Trim(); return x.Replace(old, Root.Props[i].Value.Num); }).ToArray());
         }
 
         // 打開視窗之後，檔案有沒有被別人（通常是遊戲）改過
@@ -254,8 +274,10 @@ namespace IsaacModManager
         {
             if (ChangedOutside()) throw new InvalidOperationException("存檔在打開之後被改過了");
             Backup();
-            Store.WriteAtomic(File, Json.Write(Root), null);
+            string text = Text();
+            Store.WriteAtomic(File, text, null);
             loaded = System.IO.File.ReadAllBytes(File);
+            if (parts != null) parts = text.Split(',');
         }
 
         string Prefix { get { return Path.GetFileName(File) + "."; } }
@@ -306,12 +328,20 @@ namespace IsaacModManager
         TreeView tv;
         DataGridView grid;
         Label lblState;
-        FlatButton bSave, bRestore;
+        FlatButton bSave, bRestore, bAdv;
+        SplitContainer split;
+        Label tip;
+        HintList list;
+        Guide guide;
+        public Mod Via;             // 從漢化模組打開的：它自己沒有設定，改的是這個模組
+        bool advanced, reading;
+        int readId;
 
         List<string> files;
         SaveFile save;
         bool dirty, loading;
-        readonly HashSet<JNode> changed = new HashSet<JNode>();
+        // 改過的項目 → 打開視窗時的值
+        readonly Dictionary<JNode, string> changed = new Dictionary<JNode, string>();
 
         class Leaf
         {
@@ -338,16 +368,12 @@ namespace IsaacModManager
             bSlot.Drop = bSlot.Fill = true;
             bSlot.Width = Px(330);
             find = new SearchBox("搜尋設定名稱或內容…", fN, Px(250), Px(6)) { Margin = new Padding(Px(8), Px(4), Px(8), Px(3)) };
-            top.Controls.AddRange(new Control[] { bSlot, find, Btn("開啟存檔資料夾", () => { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + dataDir + "\""); } catch { } }) });
+            top.Controls.AddRange(new Control[] { bSlot, find, bAdv = Btn("進階", () => SetMode(!advanced)), Btn("開啟存檔資料夾", () => { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + dataDir + "\""); } catch { } }) });
 
-            var tip = new Label
-            {
-                Dock = DockStyle.Top, AutoSize = false, Height = Px(48), ForeColor = Theme.Warn, UseMnemonic = false,
-                Padding = new Padding(Px(12), Px(4), Px(12), 0),
-                Text = "這裡改的是模組的存檔（存檔 1～3 對應遊戲的三個存檔欄位），要先關掉遊戲才能儲存。\n裡面也可能混著遊戲進度，看不懂的值不要亂改。每次儲存前都會自動備份，可以用「還原備份」換回來。"
-            };
+            bAdv.Look = Look.Chip;
+            tip = new Label { Dock = DockStyle.Top, AutoSize = false, Height = Px(48), UseMnemonic = false, Padding = new Padding(Px(12), Px(4), Px(12), 0) };
 
-            var split = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1, SplitterWidth = Px(8), TabStop = false };
+            split = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1, SplitterWidth = Px(8), TabStop = false };
             split.Panel1.Padding = new Padding(Px(10), 0, 0, 0);
             split.Panel2.Padding = new Padding(0, 0, Px(10), 0);
             tv = new TreeView { Dock = DockStyle.Fill, HideSelection = false, Font = fN, ItemHeight = Px(27), BorderStyle = BorderStyle.None, ShowLines = false, FullRowSelect = true };
@@ -368,6 +394,17 @@ namespace IsaacModManager
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "type", HeaderText = "類型", ReadOnly = true, Width = Px(70) });
             foreach (DataGridViewColumn col in grid.Columns) col.SortMode = DataGridViewColumnSortMode.NotSortable;
             split.Panel2.Controls.Add(grid);
+            list = new HintList(fN, fB, S)
+            {
+                Dock = DockStyle.Fill,
+                IsChanged = n => changed.ContainsKey(n),
+                OnEdit = (h, v) => Edit(h, v),
+                OnUndo = h => { string v; if (changed.TryGetValue(h.Node, out v)) Edit(h, v); },
+                OnReveal = h => { SetMode(true); find.Box.Text = h.Path.Replace(".", " › "); },
+                OnError = e => SetState(e, true),
+                OnTyping = () => bSave.Enabled = true
+            };
+            split.Panel2.Controls.Add(list);
 
             var bot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 4, Padding = new Padding(Px(12), Px(8), Px(10), Px(10)) };
             bot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -392,8 +429,8 @@ namespace IsaacModManager
             grid.Columns["type"].DefaultCellStyle.ForeColor = Theme.Sub;
 
             Load += (s, e) => split.SplitterDistance = Px(230);
-            find.Box.TextChanged += (s, e) => FillGrid();
-            tv.AfterSelect += (s, e) => { if (!loading) FillGrid(); };
+            find.Box.TextChanged += (s, e) => Fill();
+            tv.AfterSelect += (s, e) => { if (!loading) Fill(); };
             grid.CurrentCellDirtyStateChanged += (s, e) =>
             {
                 if (grid.CurrentCell is DataGridViewCheckBoxCell) grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
@@ -408,13 +445,142 @@ namespace IsaacModManager
                 bool typing = grid.IsCurrentCellDirty;
                 e.Cancel = false;
                 if (typing && !grid.EndEdit()) grid.CancelEdit();
+                if (!list.EndEdit()) list.CancelEdit();
                 if (dirty && !Dlg.Confirm(this, "有改過的設定還沒儲存，要直接關閉嗎？", "放棄並關閉")) e.Cancel = true;
             };
             KeyPreview = true;
             KeyDown += (s, e) => { if (e.Control && e.KeyCode == Keys.S) { Commit(); e.Handled = e.SuppressKeyPress = true; } };
 
             files = Directory.GetFiles(dataDir, "save*.dat").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+            SetMode(false);
             LoadFile(files.OrderByDescending(f => File.GetLastWriteTime(f)).First());
+        }
+
+        // ---------- 一般 / 進階 ----------
+
+        void SetMode(bool adv)
+        {
+            if (!list.EndEdit()) list.CancelEdit();
+            if (grid.IsCurrentCellDirty && !grid.EndEdit()) grid.CancelEdit();
+            advanced = adv;
+            bAdv.On = adv;
+            grid.Visible = adv;
+            list.Visible = !adv;
+            tip.ForeColor = adv ? Theme.Warn : Theme.Sub;
+            string from = adv ? "" : Credit();
+            tip.Height = adv || from != "" ? Px(48) : Px(28);
+            tip.Text = adv
+                ? "這裡是模組存檔的全部內容，名稱是作者寫程式用的代號，裡面也混著遊戲進度，看不懂的值不要亂改。\n每次儲存前都會自動備份，可以用「還原備份」換回來。"
+                : "這裡只列出找得到說明的設定，其他的請在遊戲裡調整。要先關掉遊戲才能儲存，改錯了可以用「還原備份」換回來。" + (from == "" ? "" : "\n" + from);
+            if (save != null) { BuildTree(); Fill(); }
+        }
+
+        // 說明中文名稱從哪來、是從哪個模組打開的
+        string Credit()
+        {
+            var l = new List<string>();
+            if (Via != null) l.Add("「" + st.DisplayName(Via) + "」改的就是這個模組的設定，所以直接打開這裡。");
+            int own = guide == null ? 0 : guide.Items.Count(h => h.Own);
+            if (own > 0) l.Add((own == guide.Items.Count ? "" : "有 " + own + " 項的") + "中文名稱是模組作者寫的。");
+            if (guide != null) foreach (var c in guide.Credits()) l.Add("有 " + c.Value + " 項的中文名稱來自「" + c.Key + "」。");
+            return string.Join("　", l.ToArray());
+        }
+
+        void Fill() { if (advanced) FillGrid(); else FillList(); }
+
+        void BuildTree()
+        {
+            loading = true;
+            tv.BeginUpdate();
+            tv.Nodes.Clear();
+            bool side = true;
+            if (save.Root != null && advanced)
+            {
+                var n = new TreeNode("（全部）") { Tag = save.Root };
+                AddChildren(n, save.Root);
+                tv.Nodes.Add(n);
+                n.Expand();
+                foreach (TreeNode c in n.Nodes) if (c.Nodes.Count <= 12) c.Expand();
+                tv.SelectedNode = n;
+            }
+            else if (guide != null)
+            {
+                var groups = guide.Items.Select(h => h.Group).Distinct().ToList();
+                tv.Nodes.Add("（全部）");
+                foreach (var g in groups) tv.Nodes.Add(new TreeNode(HintList.GroupName(g)) { Tag = g });
+                tv.SelectedNode = tv.Nodes[0];
+                side = groups.Count > 1;
+            }
+            else side = false;
+            tv.EndUpdate();
+            split.Panel1Collapsed = !side;
+            split.Panel2.Padding = new Padding(side ? 0 : Px(10), 0, Px(10), 0);
+            loading = false;
+        }
+
+        void FillList()
+        {
+            var all = guide == null ? new List<Hint>() : guide.Items;
+            string q = find.Box.Text.Trim();
+            string g = tv.SelectedNode == null ? null : tv.SelectedNode.Tag as string;
+            IEnumerable<Hint> l = all;
+            if (q != "") l = all.Where(h => (h.Label + "\n" + h.Help + "\n" + h.Group + "\n" + h.Path + "\n" + HintList.ShownValue(h)).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+            else if (g != null) l = all.Where(h => h.Group == g);
+            list.Empty = reading ? "正在讀這個模組的選單…" : save.Root == null ? "這個存檔不是一般的設定格式，管理器讀不懂。\n\n" + WhereInGame()
+                : all.Count > 0 ? "沒有符合「" + q + "」的設定。"
+                : "這個模組沒有附管理器讀得懂的設定說明，所以沒辦法在這裡改。\n\n" + WhereInGame() + "\n\n真的需要的話，按上面的「進階」可以看存檔的原始內容。";
+            list.Show(l, q != "" || g == null && all.Select(h => h.Group).Distinct().Count() > 1);
+        }
+
+        string WhereInGame()
+        {
+            var w = new List<string>();
+            if (guide != null && guide.HasMcm) w.Add("・Mod Config Menu：預設按 L 或 F10");
+            if (guide != null && guide.HasDss) w.Add("・捲軸選單（Dead Sea Scrolls）：預設按 C 或 F1");
+            if (guide != null && guide.HasImGui) w.Add("・懺悔龍選單：按 ~ 鍵（數字 1 左邊），在最上面那一排找模組的名字");
+            return w.Count == 0 ? "請進遊戲看看模組有沒有自己的設定選單；很多模組本來就沒有設定。" : "請在遊戲裡調整：\n" + string.Join("\n", w.ToArray());
+        }
+
+        // 讀模組的程式碼要一點時間（大的模組約 2 秒），放到背景做
+        async void ReadGuide()
+        {
+            int id = ++readId;
+            var root = save.Root;
+            var all = st.Mods.ToList();
+            guide = null;
+            reading = true;
+            Guide g = null;
+            try { g = await System.Threading.Tasks.Task.Run(() => Guide.Read(mod.Dir, mod.Folder, root ?? new JNode { Kind = 'o', Props = new List<KeyValuePair<string, JNode>>() }, root == null ? null : Companions.HelpersOf(mod, all))); }
+            catch { } // 讀不懂就當作沒有說明，還是可以用進階
+            if (id != readId || IsDisposed) return;
+            guide = g;
+            reading = false;
+            if (!advanced) SetMode(false); // 順便更新上面的說明
+            if (!dirty && g != null && g.Items.Count == 0 && !advanced) SetState("", false);
+        }
+
+        static string ValueOf(JNode n) { return n.Kind == 'b' ? (n.Bool ? "true" : "false") : n.Kind == 'n' ? n.Num : n.Str; }
+
+        void Edit(Hint h, string v)
+        {
+            var n = h.Node;
+            string old = ValueOf(n);
+            if (v == old) return;
+            if (n.Kind == 'b') n.Bool = v == "true";
+            else if (n.Kind == 'n') { v = Json.FixNumber(v); if (v == null) return; n.Num = v; }
+            else n.Str = v;
+            Touch(n, old);
+            list.Invalidate();
+        }
+
+        // 記下改過的項目；改回原本的值就不算改過
+        void Touch(JNode n, string old)
+        {
+            if (!changed.ContainsKey(n)) changed[n] = old;
+            if (changed[n] == ValueOf(n)) changed.Remove(n);
+            dirty = changed.Count > 0;
+            UpdateButtons();
+            SetState(dirty ? "改了 " + changed.Count + " 項，還沒儲存。" : "沒有變更。", false);
         }
 
         FlatButton Btn(string text, Action act)
@@ -453,28 +619,25 @@ namespace IsaacModManager
 
         void LoadFile(string file)
         {
-            save = new SaveFile(file, Path.Combine(st.ToolDir, "backups", Path.GetFileName(dataDir)));
+            save = new SaveFile(file, Path.Combine(st.ToolDir, "backups", Path.GetFileName(dataDir))) { Keys = Guide.ListKeys(mod.Folder) };
             dirty = false;
             changed.Clear();
             loading = true;
             tv.Nodes.Clear();
             grid.Rows.Clear();
+            list.CancelEdit();
             bSlot.Text = SlotName(file);
             try
             {
                 save.Load();
-                var n = new TreeNode("（全部）") { Tag = save.Root };
-                AddChildren(n, save.Root);
-                tv.Nodes.Add(n);
-                n.Expand();
-                foreach (TreeNode c in n.Nodes) if (c.Nodes.Count <= 12) c.Expand();
-                tv.SelectedNode = n;
                 SetState(Store.GameRunning() ? "遊戲正在開著：可以看，但要關掉遊戲才能儲存。" : "改完按「儲存」（Ctrl+S），下次開遊戲生效。", false);
             }
-            catch (FormatException ex) { SetState("這個存檔不是一般的設定格式（" + ex.Message + "），沒辦法用表格編輯。", true); }
+            catch (FormatException ex) { SetState("這個存檔不是一般的設定格式（" + ex.Message + "），沒辦法在這裡編輯。", true); }
             catch (Exception ex) { SetState("讀不到存檔：" + ex.Message, true); }
             loading = false;
-            FillGrid();
+            ReadGuide();
+            BuildTree();
+            Fill();
             UpdateButtons();
         }
 
@@ -563,7 +726,7 @@ namespace IsaacModManager
                     row.Cells[1].Style.ForeColor = Theme.Sub;
                     row.Cells[2].Value = n.Kind == 'z' ? "空值" : "清單";
                 }
-                if (changed.Contains(n)) MarkRow(row);
+                if (changed.ContainsKey(n)) MarkRow(row);
             }
             loading = false;
         }
@@ -594,6 +757,7 @@ namespace IsaacModManager
             var l = row.Tag as Leaf;
             if (l == null) return;
             var n = l.Node;
+            string old = ValueOf(n);
             object v = row.Cells[1].Value;
             if (n.Kind == 'b')
             {
@@ -615,11 +779,9 @@ namespace IsaacModManager
                 n.Str = t;
             }
             else return;
-            changed.Add(n);
-            MarkRow(row);
-            dirty = true;
-            UpdateButtons();
-            SetState("改了 " + changed.Count + " 項，還沒儲存。", false);
+            Touch(n, old);
+            if (changed.ContainsKey(n)) MarkRow(row);
+            else { row.DefaultCellStyle.ForeColor = Color.Empty; row.DefaultCellStyle.Font = null; }
         }
 
         void UpdateButtons()
@@ -645,7 +807,7 @@ namespace IsaacModManager
         void Commit()
         {
             // 先把還在編輯的那一格收進來，再看有沒有東西要存
-            if (!grid.EndEdit() || !dirty || save.Root == null || GameBlocks()) return;
+            if (!grid.EndEdit() || !list.EndEdit() || !dirty || save.Root == null || GameBlocks()) return;
             try
             {
                 if (save.ChangedOutside())
@@ -657,6 +819,7 @@ namespace IsaacModManager
                 dirty = false;
                 changed.Clear();
                 bSlot.Text = SlotName(save.File);
+                list.Invalidate();
                 // 只清掉「改過」的標記，不重建表格，才不會跳回最上面
                 foreach (DataGridViewRow row in grid.Rows) { row.DefaultCellStyle.ForeColor = Color.Empty; row.DefaultCellStyle.Font = null; }
                 UpdateButtons();

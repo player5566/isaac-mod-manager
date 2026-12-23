@@ -1080,6 +1080,7 @@ namespace IsaacModManager
             var one = sel[0];
             menu.Items.Add(new ToolStripSeparator());
             if (st.DataDirOf(one) != null) menu.Items.Add(Item("⚙ 模組設定…", () => OpenConfig(one)));
+            else foreach (var t in TargetsOf(one)) { var target = t; menu.Items.Add(Item("⚙「" + st.DisplayName(t) + "」的設定…", () => OpenConfig(target, one))); }
             menu.Items.Add(Item("自訂名稱／備註…", () => EditCustom(one)));
             menu.Items.Add(Item("開啟模組資料夾", () => OpenFolder(one.Dir)));
             if (one.WorkshopId != null) menu.Items.Add(Item("開啟工作坊頁面", () => OpenWorkshop(one.WorkshopId)));
@@ -1133,7 +1134,34 @@ namespace IsaacModManager
             bGetMissing.Visible = reqs != null && reqs.Any(r => r.Bad && r.State == 2);
             bRgon.Visible = reqs != null && reqs.Any(r => r.State == 4);
             bOptional.Visible = reqs != null && reqs.Any(r => r.State != 3);
-            bConfig.Visible = st.DataDirOf(m) != null;
+            ShowConfigButton(m);
+        }
+
+        // ---------- 漢化模組：自己沒有設定，改的是別的模組的 ----------
+
+        readonly Dictionary<string, List<string>> targets = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+        List<Mod> TargetsOf(Mod m)
+        {
+            List<string> l;
+            Mod x;
+            return m == null || !targets.TryGetValue(m.Folder, out l) ? new List<Mod>() : l.Select(f => st.ByFolder.TryGetValue(f, out x) ? x : null).Where(t => t != null && st.DataDirOf(t) != null).ToList();
+        }
+
+        async void ShowConfigButton(Mod m)
+        {
+            bool own = st.DataDirOf(m) != null;
+            bConfig.Visible = own || TargetsOf(m).Count > 0;
+            if (own || targets.ContainsKey(m.Folder) || !Companions.LooksLike(m)) return;
+            // 要翻模組的程式碼，放到背景做；同一個模組只查一次
+            targets[m.Folder] = new List<string>();
+            var all = st.Mods.ToList();
+            List<string> found = null;
+            try { found = await Task.Run(() => Companions.TargetsOf(m, all, x => st.DataDirOf(x) != null).Select(x => x.Folder).ToList()); }
+            catch { }
+            if (IsDisposed || found == null) return;
+            targets[m.Folder] = found;
+            if (detailMod != null && string.Equals(detailMod.Folder, m.Folder, StringComparison.OrdinalIgnoreCase)) bConfig.Visible = st.DataDirOf(detailMod) != null || TargetsOf(detailMod).Count > 0;
         }
 
         void ShowInfo(Mod m, List<ReqStatus> reqs)
@@ -1239,11 +1267,21 @@ namespace IsaacModManager
             }
         }
 
-        void OpenConfig(Mod m)
+        void OpenConfig(Mod m, Mod via = null)
         {
             string dir = st.DataDirOf(m);
+            var to = dir == null ? TargetsOf(m) : null;
+            if (to != null && to.Count == 1) { OpenConfig(to[0], m); return; }
+            if (to != null && to.Count > 1)
+            {
+                var menu = new ContextMenuStrip { Font = fN };
+                foreach (var t in to) { var target = t; menu.Items.Add(new ToolStripMenuItem(("「" + st.DisplayName(t) + "」的設定…").Replace("&", "&&"), null, (s, e) => OpenConfig(target, m))); }
+                menu.Closed += (s, e) => BeginInvoke((Action)menu.Dispose);
+                menu.Show(bConfig, new Point(0, bConfig.Height));
+                return;
+            }
             if (dir == null) { Dlg.Tell(this, "「" + st.DisplayName(m) + "」沒有設定存檔。\n可能這個模組沒有設定，或是還沒在遊戲裡開過。"); return; }
-            using (var f = new ConfigForm(st, m, dir, fN, fB, S)) f.ShowDialog(this);
+            using (var f = new ConfigForm(st, m, dir, fN, fB, S) { Via = via }) f.ShowDialog(this);
         }
 
         static readonly Regex reImg = new Regex(@"\[img\][\s\S]*?\[/img\]|\[previewyoutube=[^\]]*\][\s\S]*?\[/previewyoutube\]", RegexOptions.IgnoreCase);
@@ -1522,6 +1560,7 @@ namespace IsaacModManager
         {
             int chg = st.ChangedCount();
             if (chg > 0 && !Dlg.Confirm(this, "還有 " + chg + " 個變更沒套用，重新讀取會放棄它們。", "放棄並重新讀取")) return;
+            targets.Clear();
             st.LoadMods();
             AfterReload();
             SetHint("已重新讀取 mods 資料夾（" + st.Mods.Count + " 個模組）。");
@@ -1569,7 +1608,7 @@ namespace IsaacModManager
                 bool rgon = st.RgonInstalled, changed = st.SyncFromDisk();
                 bool justInstalled = !rgon && st.RgonInstalled;
                 if (rgon && !st.RgonInstalled) rgonOk = false; // 被移除了，之後要重新提醒
-                if (changed) ShowChanges(before);
+                if (changed) { targets.Clear(); ShowChanges(before); }
                 if (justInstalled) RgonReady();
                 // 他去裝懺悔龍了：等他回到這個視窗再告訴他，不要在他操作啟動器時跳出來
                 if (rgonWaiting && st.RgonInstalled && InFront()) { rgonWaiting = false; Dlg.Tell(this, "懺悔龍裝好了。\n\n" + RgonNext()); }
@@ -1617,12 +1656,14 @@ namespace IsaacModManager
         {
             await Task.Delay(opt.Wait);
             Dlg.Snapshot(this, opt.Snapshot);
-            string dir = detailMod == null ? null : st.DataDirOf(detailMod);
+            Mod shown = detailMod, via = null;
+            if (shown != null && st.DataDirOf(shown) == null && TargetsOf(shown).Count > 0) { via = shown; shown = TargetsOf(shown)[0]; }
+            string dir = shown == null ? null : st.DataDirOf(shown);
             if (opt.SnapConfig != null && dir != null)
-                using (var f = new ConfigForm(st, detailMod, dir, fN, fB, S) { StartPosition = FormStartPosition.Manual, Location = Location })
+                using (var f = new ConfigForm(st, shown, dir, fN, fB, S) { Via = via, StartPosition = FormStartPosition.Manual, Location = Location })
                 {
                     f.Show(this);
-                    await Task.Delay(300);
+                    await Task.Delay(2600);
                     Dlg.Snapshot(f, opt.SnapConfig);
                 }
             Environment.Exit(0);

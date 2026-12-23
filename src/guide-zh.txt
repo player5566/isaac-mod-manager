@@ -1,0 +1,534 @@
+// 常用模組的中文設定說明（編譯時包進 ModManager.exe）。模組自己有中文的項目會用模組的，這裡只補缺的
+// [資料夾名稱, 工作坊編號]
+// # 分類
+// 代號 | 名稱 | 說明 | 選項：0=關,1=開　或　範圍 0..10　或　@key 鍵盤按鍵、@pad 手把按鈕
+// 說明裡「^」後面的字一定會顯示（單位、填法），前面的只在模組自己沒有中文說明時才用
+// ! 代號　＝　不要顯示在一般設定裡
+// = 代號,代號,…　＝　存檔只是一串數字時，每一格各是什麼
+
+[*]
+! MenuKeybind
+! MenuHint
+! MenuBuzzer
+! MenuPalette
+! GamepadToggle
+! HudOffset
+
+[coop_enhanced, 3711103859]
+# 功能總開關
+Config.modules.CoopHUD | 合作用介面 | 重新排版的合作介面，每位玩家的資訊分開顯示。
+Config.modules.CoopLabels | 角色名牌 | 在角色旁邊標出名字，比較不會找不到自己。
+Config.modules.CoopTreasure | 合作寶物房 | 寶物房等房間依照玩家人數多給道具。
+Config.modules.CoopMarks | 合作完成標記 | 在暫停畫面顯示合作的完成標記。
+Config.modules.CoopExtras | 合作小幫手 | 死後飛行、復活機、惡魔交易價格等合作用的調整。
+Config.modules.CoopTwins | 合作雙子角色 | 合作時可以用雅各和以掃這類雙子角色。
+Config.modules.CoopFixes | 合作錯誤修正 | 修正遊戲本身的合作錯誤，細項在「錯誤修正」。
+# 寶物房
+Config.CoopTreasure.coop_only | 只在多人時生效 | 關掉的話，一個人玩也會多給道具。
+Config.CoopTreasure.dead | 死掉的玩家也有份 | 替死掉的玩家也生成道具。
+Config.CoopTreasure.extras | 每人多給幾個道具 |  | 0..3
+Config.CoopTreasure.extras_players | 多算幾位玩家 | 當作多了幾位玩家來生成道具，總共最多算到 4 位。 | 0..3
+Config.CoopTreasure.max | 每人最多拿幾個 | 每間寶物房裡，一位玩家最多能拿走的道具數量。 | 1..12
+Config.CoopTreasure.clean | 清掉拿不到的道具 | 大家都拿到上限後，移除剩下的道具。
+Config.CoopTreasure.modes.normal | 在哪些難度生效 |  | 0=都不要,1=普通,2=困難,3=普通和困難
+Config.CoopTreasure.modes.greed | 在哪些貪婪模式生效 |  | 0=都不要,1=貪婪,2=更貪婪,3=兩種都要
+Config.CoopTreasure.centered | 從房間中央開始擺 | 道具從房間正中央開始擺放。
+Config.CoopTreasure.offset | 道具離中心多遠 | 一般大小的房間裡，道具擺放的距離。 | 0..2
+Config.CoopTreasure.radius | 清除障礙物的範圍 | 把新道具附近的石頭等障礙物清掉，數字越大清得越遠。 | 0..5
+Config.CoopTreasure.safe | 避免擺到拿不到的地方 | 道具會避開坑洞和障礙物，往中心的哪個方向找位置。 | 0=關閉,1=斜向,2=水平,3=垂直
+Config.CoopTreasure.render.cycle_delay | 共用道具輪流的秒數 | 共用的道具每隔幾秒換下一位玩家可以拿。 | 1..10
+Config.CoopTreasure.render.display | 道具上標示是誰的 |  | 0=不顯示,1=頭像,2=名字,3=頭像和名字
+Config.CoopTreasure.render.head.opacity | 頭像不透明度 | 1 是完全不透明，0 是看不見。 | 0..1
+Config.CoopTreasure.render.text.opacity | 名字不透明度 | 1 是完全不透明，0 是看不見。 | 0..1
+# 寶物房：道具怎麼分
+Config.CoopTreasure.assign.global | 預設的分配方式 | 其他房間選「照預設」時用這個。 | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選
+Config.CoopTreasure.assign.rooms.TreasureRoom | 寶物房 |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+Config.CoopTreasure.assign.rooms.BossRoom | 頭目房 |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+Config.CoopTreasure.assign.rooms.DevilDeal | 惡魔房 |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+Config.CoopTreasure.assign.rooms.AngelDeal | 天使房 |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+Config.CoopTreasure.assign.rooms.Planetarium | 天象房 |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+Config.CoopTreasure.assign.rooms.Library | 圖書館 |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+Config.CoopTreasure.assign.rooms.SilverRoom | 銀色寶物房（貪婪模式） |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+Config.CoopTreasure.assign.rooms.SecretRoom | 隱藏房 |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+Config.CoopTreasure.assign.rooms.SuperSecretRoom | 超級隱藏房 |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+Config.CoopTreasure.assign.rooms.UltraSecretRoom | 究極隱藏房 |  | 0=不分配（原版）,1=隨便拿,2=自動分配,3=玩家自己選,4=照預設
+# 寶物房：共用一個道具
+Config.CoopTreasure.single.global | 全部房間都共用 | 打開後，這些房間只有一個道具，大家輪流可以拿。
+Config.CoopTreasure.single.rooms.TreasureRoom | 寶物房共用
+Config.CoopTreasure.single.rooms.BossRoom | 頭目房共用
+Config.CoopTreasure.single.rooms.DevilDeal | 惡魔房共用
+Config.CoopTreasure.single.rooms.AngelDeal | 天使房共用
+Config.CoopTreasure.single.rooms.Planetarium | 天象房共用
+Config.CoopTreasure.single.rooms.Library | 圖書館共用
+Config.CoopTreasure.single.rooms.SilverRoom | 銀色寶物房共用
+Config.CoopTreasure.single.rooms.SecretRoom | 隱藏房共用
+Config.CoopTreasure.single.rooms.SuperSecretRoom | 超級隱藏房共用
+Config.CoopTreasure.single.rooms.UltraSecretRoom | 究極隱藏房共用
+# 死後的幽靈
+Config.CoopExtras.ghost_flight.enabled | 幽靈會飛 | 死掉的玩家變成幽靈後可以飛。
+Config.CoopExtras.ghost_flight.pickups | 幽靈不能撿飛過去才拿得到的東西 | 避免幽靈靠飛行拿到原本走不到的掉落物。
+Config.CoopExtras.ghost_flight.shopping | 幽靈不能買東西
+Config.CoopExtras.ghost_flight.chests | 幽靈不能開箱子 | 只能推動箱子。需要懺悔龍。
+Config.CoopExtras.ghost_flight.interact | 幽靈碰不到什麼 | 選「敵人」的話，幽靈就不會擋到敵人。需要懺悔龍。 | 0=都碰得到,1=敵人,2=頭目,3=敵人和頭目,4=全部（包含掉落物）
+# 復活
+Config.CoopExtras.greed_revive | 貪婪模式商店有復活機 | 第一層之後到最後一層之前，商店會多一台復活機。
+Config.CoopExtras.sacrifice_revive.enabled | 獻祭房可以復活隊友 | 需要懺悔龍。
+Config.CoopExtras.sacrifice_revive.chance | 獻祭復活的機率 | 用小數填：0.1 是 10%，1 是 100%。 | 0..1
+Config.CoopExtras.sacrifice_revive.increase | 每獻祭一次機率就提高
+# 其他調整
+Config.CoopExtras.autopricing.enabled | 惡魔交易看最近的玩家 | 價格依照離最近那位玩家的血量計算，店主角色的價格也會自動更新。
+Config.CoopExtras.autopricing.alllost | 遊魂可以全拿 | 關掉的話，每位遊魂在惡魔房只能拿一個。
+Config.CoopExtras.perfection.enabled | 「完美」各自計算 | 每位玩家自己的無傷紀錄分開算，不用全隊都無傷。
+Config.CoopExtras.perfection.required | 要連續幾層無傷 | 0 代表下一個樓層頭目無傷就會出現。
+Config.CoopExtras.perfection.once | 「完美」只出現一次 | 關掉的話，每打過 3 個頭目就再出現一次。
+Config.CoopExtras.tainted_bombs | 墮化小藍的炸彈分給隊友 | 墮化???撿到炸彈，而隊友不是墮化???時，改成加炸彈。
+# 錯誤修正
+Config.CoopFixes.join.enable | 修正無法開始合作 | 有時合作遊戲開不起來。改了要重開遊戲。
+Config.CoopFixes.join.max | 起始房可以進出幾次 | 上面的修正沒效時，把這個調大。
+Config.CoopFixes.rejoin | 修正重新加入變成同角色 | 重新加入後，大家都變成跟 1P 一樣的角色。改了要重開遊戲。
+Config.CoopFixes.controls | 修正手把順序亂掉 | 重新開始或用沙漏倒轉後，手把對應的玩家會亂掉。
+Config.CoopFixes.trapdoor | 修正進洞卡住 | 進下一層時有人會卡住。打開後會跳過進洞動畫。
+Config.CoopFixes.fullscreen.enable | 修正全螢幕畫面偏移 | 畫面會閃一下。
+# 玩家
+Config.players.1.type | 玩家 1 顯示的名稱 | 自訂名稱要在遊戲裡用指令設定。 | 0=P1,1=角色名稱,2=自訂名稱
+Config.players.2.type | 玩家 2 顯示的名稱 |  | 0=P2,1=角色名稱,2=自訂名稱
+Config.players.3.type | 玩家 3 顯示的名稱 |  | 0=P3,1=角色名稱,2=自訂名稱
+Config.players.4.type | 玩家 4 顯示的名稱 |  | 0=P4,1=角色名稱,2=自訂名稱
+Config.players.tainted_names | 墮化角色用完整稱號 | 例如 The Baleful、The Miser。
+Config.MaxControllers | 最多檢查幾支手把 | 數字越大越可能變卡，手把都抓得到就不用改。 | 1..50
+Config.debug | 除錯紀錄 | 會在主控台印出一堆訊息，一般不用開。
+! CoopTreasure.player_sync
+! CoopTreasure.fonts
+
+[minimapi, 1978904635]
+# 一般
+Config.Disable | 關掉小地圖 | 打開這個，小地圖就完全不見。
+Config.ShowIcons | 顯示房間圖示 | 關掉的話，所有圖示都不顯示。
+Config.OverrideLost | 迷失詛咒時也顯示地圖
+Config.DisplayOnNoHUD | 隱藏介面的種子也顯示地圖
+Config.HideInCombat | 戰鬥時隱藏地圖 |  | 1=不隱藏,2=只有頭目戰,3=都隱藏
+Config.HideInInvalidRoom | 在地圖外的房間隱藏地圖 | 例如惡魔房。
+Config.DisplayLevelFlags | 地圖道具圖示的位置 | 藍地圖、指南針、藏寶圖的圖示。 | 0=不顯示,1=左邊,2=下面
+# 掉落物
+Config.ShowPickupIcons | 顯示掉落物圖示 | 例如愛心、鑰匙。
+Config.ShowCurrentRoomItems | 目前的房間也顯示掉落物
+Config.PickupNoGrouping | 同樣的掉落物分開顯示 | 關掉的話，同一種只顯示一個圖示。
+Config.OnlyShowVanillaPickups | 只顯示原版的掉落物
+# 房間
+Config.ShowShadows | 顯示房間外框
+Config.DisplayExploredRooms | 標出看過但沒清的房間 | 用棋盤格圖案顯示。
+Config.AltSemivisitedSprite | 沒清的房間換另一種圖案
+Config.ShowGridDistances | 顯示房間距離 | 房間上會寫離你幾格。
+Config.HighlightStartRoom | 標出起始房 | 有地圖時才有效果。
+Config.HighlightFurthestRoom | 標出最遠的房間 | 有地圖時才有效果。
+Config.VanillaSecretRoomDisplay | 隱藏房照原版顯示 | 剛發現的隱藏房顯示成陰影。
+Config.OverrideVoid | 虛空層顯示真正的房間大小 | 比較容易找到精神錯亂。
+# 位置和大小
+Config.PositionX | 離右邊多遠 |  | 0..80
+Config.PositionY | 離上面多遠 |  | 0..80
+Config.MapFrameWidth | 小地圖寬度 |  | 10..200
+Config.MapFrameHeight | 小地圖高度 |  | 10..200
+Config.SmoothSlidingSpeed | 地圖移動速度 | 1 是瞬間，0.1 很慢。 | 0.1..1
+Config.TransparencySmallMap | 小地圖不透明度 | 1 是完全不透明。不是 1 的時候不會畫外框。 | 0..1
+Config.TransparencyLargeMap | 大地圖不透明度 | 1 是完全不透明。不是 1 的時候不會畫外框。 | 0..1
+Config.LargeMapFadeInOnHold | 按住地圖鍵時大地圖變清楚
+# 切換模式
+Config.AllowToggleSmallMap | 可以切到小地圖
+Config.AllowToggleBoundedMap | 可以切到有邊框的地圖
+Config.AllowToggleLargeMap | 可以切到大地圖
+Config.AllowToggleNoMap | 可以切到不顯示
+# 傳送
+Config.MouseTeleport | 點地圖傳送 | 點地圖上的房間就傳送過去，也可以按住地圖鍵用方向鍵選。
+Config.MouseTeleportUncleared | 沒清的房間也能傳送 | 關掉的話，只能傳送到清過的房間。
+Config.MouseTeleportDisableMovement | 選傳送位置時不能移動
+Config.MouseTeleportDamageOnCurseRoom | 傳送進出詛咒房會受傷 | 有飛行等能避開傷害的條件時不會。
+Config.TeleportConfirmKey | 確認傳送的按鍵 |  | @key
+Config.TeleportConfirmButton | 確認傳送的手把按鈕 |  | @pad
+# 顏色（0 到 1）
+Config.DefaultRoomColorR | 房間顏色：紅 |  | 0..1
+Config.DefaultRoomColorG | 房間顏色：綠 |  | 0..1
+Config.DefaultRoomColorB | 房間顏色：藍 |  | 0..1
+Config.DefaultOutlineColorR | 房間外框：紅 |  | 0..1
+Config.DefaultOutlineColorG | 房間外框：綠 |  | 0..1
+Config.DefaultOutlineColorB | 房間外框：藍 |  | 0..1
+Config.BorderColorR | 地圖邊框：紅 |  | 0..1
+Config.BorderColorG | 地圖邊框：綠 |  | 0..1
+Config.BorderColorB | 地圖邊框：藍 |  | 0..1
+Config.BorderColorA | 地圖邊框：不透明度 |  | 0..1
+Config.BorderBgColorR | 地圖背景：紅 |  | 0..1
+Config.BorderBgColorG | 地圖背景：綠 |  | 0..1
+Config.BorderBgColorB | 地圖背景：藍 |  | 0..1
+Config.BorderBgColorA | 地圖背景：不透明度 |  | 0..1
+Config.HighlightStartRoomColorR | 起始房標記：紅 |  | 0..1
+Config.HighlightStartRoomColorG | 起始房標記：綠 |  | 0..1
+Config.HighlightStartRoomColorB | 起始房標記：藍 |  | 0..1
+! Config.ConfigPreset
+! Config.ExternalMap
+
+[enhanced boss bars, 2635267643]
+# 外觀
+BarStyle | 血條樣式 | 選了頭目專用樣式的話，所有頭目都會用那一種。 | Default=預設,Beast=野獸,Colostomia=Colostomia,Dark Esau=黑暗以掃,Delirium=精神錯亂,Dogma=教條,Hush=死寂,Mega Satan=超級撒旦,Mother=母親,Steven=史蒂芬,Ultra Greed=究極貪婪,Ultra Greedier=究極更貪婪,Abyss=深淵,Copper=銅,Dots=圓點,Enter the Gungeon=挺進地牢,Flash=閃光,Flip=翻轉,Hearts=愛心,Magic Mushroom=魔法蘑菇,Minimal=極簡,Minecraft=Minecraft,Playdough Cookie=黏土餅乾,Planetarium=天象房,Revelation=啟示,Spin To Win=Spin To Win,Terraria=Terraria,TM Trainer=TM Trainer,Void=虛空
+Position | 血條位置 |  | Bottom=下面,Top=上面,Left=左邊,Right=右邊
+Sorting | 多個頭目怎麼排 | 「分段」：每一節各有一條；「頭目」：分成好幾節的也只算一條。 | Segments=分段,Bosses=頭目,Vanilla=全部合成一條（原版）
+BarsPerRow | 一排幾條血條 |  | 1..20
+BarPadding | 血條之間的距離 |  | 0..100
+ScreenPadding | 離畫面邊緣多遠 |  | 0..100
+ShowNotches | 血條上顯示刻度
+# 文字
+InfoText | 血條上的文字 |  | None=不顯示,Percent=百分比,HPLeft=剩餘血量
+TextSize | 文字大小
+TextTransparency | 文字透明度
+# 圖示和效果
+ShowIcons | 顯示頭目圖示
+ShowCustomIcons | 顯示專屬圖示 | 關掉的話，用原版的圖示。
+UseChampionColors | 精英頭目用對應的顏色
+ShowStatusEffects | 顯示狀態效果 | 例如中毒、燃燒。
+EnableFlashing | 受傷或回血時閃爍
+EnableInvicibilityIndication | 無敵時血條變白
+# 哪些頭目要顯示
+EnableSpecificBossbars | 特定頭目用自己的血條樣式
+ShowInMotherFight | 母親戰顯示
+ShowMegaSatan | 超級撒旦戰顯示
+ShowInBeastFight | 野獸戰顯示
+DisplayWithSpidermod | 有蜘蛛模組道具時也顯示
+
+[external item descriptions, 836319872]
+# 一般
+Language | 說明的語言 |  | auto=自動,en_us=English,zh_cn=簡體中文,ja_jp=日本語,ko_kr=한국어,fr=Français,de=Deutsch,ru=Русский,spa=Español,pt=Português,pt_br=Português (BR),it=Italiano,pl=Polski,ro_ro=Română,tr_tr=Türkçe,uk_ua=Українська,cs_cz=Čeština,nl_nl=Nederlands,bul=Български,el_gr=Ελληνικά,vi=Tiếng Việt
+TranslateItemName | 道具名稱用哪種語言 |  | 1=英文,2=跟說明一樣,3=兩種都顯示
+TranslateItemNameDescription | 說明內文裡的道具名稱 |  | 1=英文,2=跟說明一樣,3=兩種都顯示,4=跟上面一樣
+HideKey | 顯示／隱藏說明的按鍵 |  | @key
+HideButton | 顯示／隱藏說明的手把按鈕 | 建議用左右搖桿，其他按鈕大多沒用。 | @pad
+RefreshRate | 每秒更新幾次說明 | 電腦比較慢可以調低。
+# 什麼時候顯示
+InitiallyHidden | 一開始先隱藏 | 要按顯示鍵才會出現。
+HideInBattle | 有敵人時隱藏
+DisableOnCurse | 致盲詛咒時不顯示 | 打開的話，看不到道具時就不劇透。
+DisableOnAltPath | 支線層的隱藏道具不顯示 | 就是寶物房裡蓋住的那個道具。
+DisableOnAprilFoolsChallenge | 愚人節挑戰不顯示
+DisableStartOfRunWarnings | 關掉開局的警告 | 例如成就被停用、遊戲版本太舊的提醒。
+MaxDistance | 多近才顯示（格數）
+DisplayAllNearby | 附近的全部一起顯示 | 除了最近的那個，其他用小框顯示。
+MaxDescriptionsToDisplay | 最多同時顯示幾個
+CoopDescriptions | 其他玩家也顯示說明 | 合作時 2P 到 4P 也能看到。
+PairedPlayerDescriptions | 雙子角色都顯示說明 | 例如以掃、墮化遺骸的骨堆。
+# 顯示哪些東西
+DisplayItemInfo | 道具
+DisplayTrinketInfo | 飾品
+DisplayCardInfo | 卡牌
+DisplayPillInfo | 藥丸
+DisplaySacrificeInfo | 獻祭房的機率
+DisplayDiceInfo | 骰子房的效果
+DisplaySanguineInfo | 血之羈絆的可能獎勵
+PredictionSanguineBond | 預告血之羈絆的下一個獎勵 | 算是劇透。
+DisplayCraneInfo | 抓娃娃機裡的道具
+DisplayVoidStatInfo | 虛空吸收後加多少數值
+DisplayGlitchedItemInfo | 故障道具的效果 | 裝懺悔龍才有詳細內容。
+DisplayFlipItemDescriptions | 「翻轉」的幽靈道具
+DisplayTCainSalvageResults | 墮化該隱拆解後的結果
+GlitchedCrownSummary | 故障皇冠的輪替清單
+DynamicHealthUps | 依角色調整加血說明 | 不能有紅心的角色會顯示正確的效果。
+OnlyShowPillWhenUsedAtLeastOnce | 藥丸吃過才顯示效果
+ShowUnidentifiedPillDescriptions | 沒吃過的藥丸也顯示效果 | 算是劇透。
+DisplayCardInfoShop | 商店裡的卡牌
+DisplayPillInfoShop | 商店裡的藥丸
+DisplaySoulstoneInfoShop | 商店裡的靈魂石
+DisplayObstructedCardInfo | 拿不到的卡牌也顯示
+DisplayObstructedPillInfo | 拿不到的藥丸也顯示
+DisplayObstructedSoulstoneInfo | 拿不到的靈魂石也顯示
+DisableObstructionOnFlight | 會飛時當作都拿得到
+DisplayCardInfoOptions? | 「選項？」給的卡牌
+DisplayPillInfoOptions? | 「選項？」給的藥丸
+# 計數二十面骰（Spindown Dice）
+SpindownDiceResults | 預覽幾個結果
+SpindownDiceDisplayID | 顯示道具編號
+SpindownDiceDisplayName | 顯示道具名稱
+SpindownDiceSkipLocked | 跳過還沒解鎖的道具
+# 說明框的內容
+ShowItemName | 名稱
+ShowItemType | 類型
+ShowItemIcon | 圖示
+ShowItemDescription | 說明文字
+ShowQuality | 品質
+ShowObjectID | 編號
+TransformationText | 套裝名稱
+TransformationIcons | 套裝圖示
+TransformationProgress | 套裝進度
+ShowContainItemPool | 屬於哪些道具池
+ShowItemPoolIcon | 重骰會用的道具池圖示
+ShowItemPoolText | 重骰會用的道具池名稱
+ModIndicatorDisplay | 標出是哪個模組的 |  | Both=名稱和圖示,Name only=只有名稱,Icon only=只有圖示,None=不顯示
+StatChangeIcons | 數值變化用圖示
+StatAndPickupBulletpoints | 數值和掉落物用圖示當項目符號
+# 外觀
+DisplayMode | 說明顯示在哪裡 |  | default=畫面左上角,local=東西的下面
+LocalModeCentered | 顯示在下面時置中
+Indicator | 怎麼標出正在看的東西 |  | arrow=箭頭,blink=閃爍,border=外框,highlight=發亮,none=不標
+Size | 文字大小 |  | 0.5..2
+LocalModeSize | 文字大小（顯示在下面時） |  | 0.5..2
+SizeHotkey | 改變文字大小的按鍵 | 按住可以慢慢調整。 | @key
+MarkupSize | 說明裡的圖示大小 |  | default=預設,big=大,small=小
+Transparency | 不透明度 | ^1 是完全不透明。 | 0..1
+XPosition | 水平位置 | 預設 60。 | 0..500
+YPosition | 垂直位置 | 預設 45。 | 0..500
+TextboxWidth | 說明框寬度 | 預設 130，依語言不同。 | 1..500
+LineHeight | 行高 | 預設 11，依語言不同。 | 1..30
+ColorblindMode | 色弱模式 |  | 0=關閉,1=紅色弱,2=綠色弱,3=藍色弱
+# 道具回顧（按住按鍵查看）
+ItemReminderEnabled | 開啟道具回顧 | 隨時查看主動道具、最近撿到的道具等效果。
+BagOfCraftingToggleKey | 按住哪個鍵查看 |  | 8=炸彈,9=使用道具,10=藥丸／卡牌,11=丟下,12=暫停,13=地圖
+ItemReminderDisplayMode | 顯示方式 |  | All=總覽和分類,NoOverview=只有分類,Classic=只有總覽
+ItemReminderDisableInputs | 查看時角色不會動
+ItemReminderShowHiddenInfo | 顯示隨機道具目前的效果 | 例如錯誤 404、彩虹蟲。
+ItemReminderShowRNGCheats | 預告隨機道具的下一個結果 | 算是劇透。
+ItemReminderMaxEntriesCount | 一次最多顯示幾個 |  | 0..10
+ItemReminderOverviewHideAfterRows | 總覽每項最多幾行 |  | 1..20
+ItemReminderNavigateLeftButton | 往左翻的按鍵 |  | 0=往左走,1=往右走,2=往上走,3=往下走,4=往左射,5=往右射,6=往上射,7=往下射,8=炸彈,9=使用道具,10=藥丸／卡牌,11=丟下,12=暫停,13=地圖
+ItemReminderNavigateRightButton | 往右翻的按鍵 |  | 0=往左走,1=往右走,2=往上走,3=往下走,4=往左射,5=往右射,6=往上射,7=往下射,8=炸彈,9=使用道具,10=藥丸／卡牌,11=丟下,12=暫停,13=地圖
+ItemReminderNavigateUpButton | 往上翻的按鍵 |  | 0=往左走,1=往右走,2=往上走,3=往下走,4=往左射,5=往右射,6=往上射,7=往下射,8=炸彈,9=使用道具,10=藥丸／卡牌,11=丟下,12=暫停,13=地圖
+ItemReminderNavigateDownButton | 往下翻的按鍵 |  | 0=往左走,1=往右走,2=往上走,3=往下走,4=往左射,5=往右射,6=往上射,7=往下射,8=炸彈,9=使用道具,10=藥丸／卡牌,11=丟下,12=暫停,13=地圖
+# 合成袋（墮化該隱）
+DisplayBagOfCrafting | 顯示合成袋助手 |  | always=一直顯示,hold=舉起袋子時,never=不顯示
+BagOfCraftingDisplayRecipesMode | 顯示什麼 |  | Recipe List=全部配方,Learned Recipe List=學過的配方,Item Probability=道具池和品質機率,Preview Only=袋子滿時預覽,Pickups Only=只顯示地上的掉落物
+BagOfCraftingHideInBattle | 有敵人時隱藏助手
+BagOfCraftingSortOrder | 配方排序 |  | Quality=品質再名稱,Name=名稱
+BagOfCraftingDisplayNames | 顯示道具名稱
+BagOfCraftingDisplayIcons | 配方固定顯示 8 個圖示 | 關掉的話，相同的材料合在一起。
+BagOfCraftingShowControls | 顯示操作說明
+BagOfCraftingResults | 一次列出幾個配方
+BagOfCraftingCombinationMax | 計算得多仔細 | 越大越慢：12 約 500 種組合，14 約 3000 種，16 約 13000 種。
+BagOfCraftingRandomResults | 額外隨機檢查幾個配方
+CraftingHideKey | 顯示／隱藏助手的按鍵 |  | @key
+CraftingHideButton | 顯示／隱藏助手的手把按鈕 |  | @pad
+CraftingResultKey | 顯示／隱藏合成結果的按鍵 |  | @key
+CraftingResultButton | 顯示／隱藏合成結果的手把按鈕 |  | @pad
+CraftingSearchKey | 搜尋配方的按鍵 |  | @key
+# 收藏頁（懺悔龍）
+HideUncollectedItemDescriptions | 沒收集過的道具不顯示說明
+ItemCollectionIndicator | 標出沒收集過的道具
+RGON_ShowOnCollectionPage | 主選單的收藏頁也顯示說明
+RGON_DonationMachineDescriptions | 顯示捐款機離下個成就還差多少
+# 滑鼠
+EnableMouseControls | 滑鼠移到介面上顯示說明
+ShowCursor | 顯示滑鼠游標
+! SaveGameNumber
+! FontType
+! TextColor
+! ItemNameColor
+! TransformationColor
+! ErrorColor
+! ModIndicatorTextColor
+! ItemPoolTextColor
+! ItemCollectionColor
+
+[goodtripfixed, 2916069863]
+# 地圖
+KeyboardMapEnable | 顯示傳送地圖 | 按 Tab 加方向鍵就能傳送。
+CursorOnGameMap | 直接在遊戲的小地圖上選 | 隱藏模組自己的地圖視窗。需要懺悔龍。
+MinimapScale | 傳送地圖大小 | ^10 是原本大小，5 是一半，25 是 2.5 倍。 | 5..25
+DimMapInCombat | 戰鬥中地圖變淡 | 房間沒清完、不能傳送時，地圖變淡而不是消失。
+DimMapAlpha | 變淡時多清楚 | 數字越小越淡。 | 5..100
+ShowSpecialIcons | 標出特殊的房間 | 去過的房間有鏡子、白火、礦車、礦坑按鈕、有標記的頭骨時顯示圖示。
+SpecialIconsOnGameMap | 遊戲的小地圖也標出來 | 需要懺悔龍。
+# 公平性
+AllowNeighborRoom | 可以走進隔壁沒清過的房間
+AllowAnyRoom | 可以傳送到任何房間 | 不用先清出一條路。
+FairTripPath | 只能傳送到走得到的房間 | 中間要有清過的房間相連。
+FairTripTime | 傳送也算走路的時間 | 依照移動速度和距離，把時間加到遊戲計時。
+FollowCurseOfLost | 迷失詛咒時不能傳送
+ArriveAtDoor | 從正確的門出現 | 站在用走的會進來的那個門口。
+# 快捷鍵
+LastRoomShortcut | Tab + Z 回上一個房間
+FastRestartEnable | Tab + R 快速重新開始
+AllowBookmarking | Tab + 1～9 標記房間
+QuicklyOneRoomMove | Tab + WASD 快速移到隔壁房間
+# 操作
+FasterCursorMove | 按一下方向鍵就移動一格 | 不用一直按著。
+CursorSpeed | 游標移動速度 | ^10 是正常，5 是一半，30 是三倍。 | 5..30
+IgnoreMovementKeys | 走路時也能移動游標
+NoShootWhenClick | 點地圖傳送時不會射眼淚
+SwapAnalogSticks | 左右搖桿交換
+# 畫面
+TeleportAnimation | 傳送時播放動畫
+FastTransition | 更快的轉場，沒有動畫
+ShowClashWarning | 裝了兩個 GoodTrip 時提醒 | 兩個會互相衝突，留一個就好。
+DangerCautionCompat | 配合「Dangerous room! Caution」模組 | 用顏色標出危險的房間。
+# 點地圖的位置校正
+CalibMainX | 左右校正 | 點下去偏左就調大，偏右就調小。
+CalibMainY | 上下校正 | 點下去偏上就調大，偏下就調小。
+CalibMirrorX | 鏡中世界：左右校正 | 點下去偏左就調大，偏右就調小。
+CalibMirrorY | 鏡中世界：上下校正 | 點下去偏上就調大，偏下就調小。
+
+[timemachinefixed, 3169946719]
+# 加速
+speedmax | 最快加速多少 | 數字越大，機器轉得越快。 | 1..10
+speeda | 加速得多快 | 碰著機器時速度增加的幅度。^用小數填：0.05 是 5%。 | 0.01..0.5
+enableModded | 其他模組加的機器也加速
+moddedmax | 其他模組的機器最快加速多少 | 建議調低，比較不會出問題。 | 1..10
+enableChest | 永恆寶箱也加速 | 天使房那種會重複打開的藍色箱子。
+# 安全
+preventDeath | 快死的時候停止加速 | 捐血的機器下一次可能害死你時，先暫停。
+pauseInvincible | 無敵時暫停加速
+holdItems | 放開方向鍵才撿得到道具 | 避免機器噴出道具時不小心撿到。
+supressFly | 消滅跑出來的蒼蠅 | 猜頭遊戲、乞丐等跑出來的蒼蠅，不會害你受傷。
+supressBomb | 延後即爆炸彈 | 等你用完機器才爆炸。
+
+[better_eternal_d6_counter, 3850692984]
+# 顯示
+settings.popupSeconds | 顯示幾秒 | 用了永恆六面骰之後，數字停留的時間。 | 1..10
+settings.scale | 數字大小 |  | 1..6
+settings.lift | 離畫面中央多高 |  | 0..150
+settings.spacing | 兩個數字的距離
+settings.goodColor | 留下來的道具用什麼顏色 |  | 1=綠,2=紅,3=青,4=黃,5=橘,6=白
+settings.burnColor | 燒掉的道具用什麼顏色 |  | 1=綠,2=紅,3=青,4=黃,5=橘,6=白
+settings.animation | 數字有動畫
+# 音效
+settings.sound | 數字增加時播放音效
+settings.volume | 音量
+
+[golden penny fast pickup, 3715733372]
+# 設定
+Enabled | 開啟快速撿取
+LoopCount | 撿取速度 | 數字越大越快。遊戲裡顯示的倍數是這個數字加 1。
+ToggleKey | 開關用的按鍵 |  | @key
+
+[terateraponponnopperarii, 3814102962]
+# 設定
+Volume | 音效音量 |  | 0..100
+Explosion | 爆炸 |  | 0=不要爆炸,1=只有視覺效果,2=真的爆炸
+
+[smart_culling, 3847051674]
+# 效能
+file.settings.cullingMode | 開啟效能優化 |  | 1=關閉,2=開啟
+file.settings.cullingPreset | 優化程度 | 「效能優先」最順，但眼淚等效果會少一點。 | 1=效能優先,2=平衡,3=畫面優先
+file.settings.laserCap | 畫面上最多幾道雷射 |  | 30..100
+file.settings.effectCap | 畫面上最多幾個特效 | 超過就清掉舊的。0 是一個都不留，-1 是不限制。
+file.settings.tearCadence | 眼淚最短間隔（幀） |  | 3..15
+file.settings.laserCadence | 雷射最短間隔（幀） |  | 4..15
+file.settings.janitorDelay | 清完房間後多久清掉眼淚 |  | -1=不清,2=2 秒,3=3 秒,4=4 秒,5=5 秒
+
+[monstersmonthly, 3805721981]
+# 敵人
+file.settings.stitchBoyMode | 縫合男孩的行為 | 「有挑戰」比較難，也比較難預測。 | 1=普通,2=有挑戰
+file.settings.babybonesNerf | 小骨頭的難度 | 原本的版本非常難。 | 1=原本的,2=削弱過的
+file.settings.flyvertOrbitMode | Flyvert 的環繞距離 |  | 1=每隻不一樣,2=都一樣
+file.settings.dheartOrbit | 溺水心臟的子彈方向 |  | 1=隨機左右,2=固定往右
+file.settings.subneedleBlood | 恐怖的水 | 作者建議保持關閉。 | 1=開啟,2=關閉
+
+[heaven's call, 3503885496]
+# 機率
+file.settings.roomSpawnChance | 星界挑戰房機率（第 2～3 章，%）
+file.settings.roomSpawnChance2 | 星界挑戰房機率（第 4.5 和 5 章，%）
+file.settings.lunarRoomSpawnChance | 月之契約機率（%） | 取代惡魔交易的房間。
+file.settings.redErrantSpawnChance | 用紅鑰匙遇到 Errant 的機率（%）
+file.settings.eternalChance | 永恆星界頭目機率（%）
+# 其他
+file.settings.ultraSkin | 究極隱藏房換外觀 |  | 1=開啟,2=關閉
+file.settings.victoryChest | 打完頭目後出現寶箱和虛空入口 | 沒走太陽路線也會出現。 | 1=開啟,2=關閉
+file.settings.astraltooltip | 星界挑戰房出現時的提示 |  | 1=小火焰,2=文字,3=不提示
+file.settings.taintedTreasurePool | 墮化寶物房加入逆行天象房道具 | 要裝 Tainted Treasure 才有用。 | 0=沒設定（關閉）,1=開啟,2=關閉
+
+[!zh_cn translation mods, 3443041814]
+# 設定
+DescTrans | 撿到道具時的名稱和描述用中文 | 需要懺悔龍。
+AccurateBlurb | 撿到道具時的描述更準確 | 更貼近實際效果。需要懺悔龍。
+OtherTrans | 套裝和詛咒的文字也翻譯 | 需要懺悔龍。
+DamnationEID | EID 顯示道具池和標籤 | 道具池需要懺悔龍。
+betterQuality | 調整 EID 顯示的道具品質 | 只改 EID 顯示的，不會改實際的品質。
+FancySyn | 作者加的模組互動效果 | 可能要重開遊戲才生效。
+! ReplaceChance
+
+[fiendfolio-reloaded, 3778123093]
+# 一般
+config.ItemsEnabled | 道具
+config.CardsEnabled | 卡牌
+config.CustomMusicEnabled | 自訂音樂 | 頭目、地窖等使用模組的音樂。
+config.CustomCursesEnabled | 自訂詛咒 | 下一層生效。
+config.CustomFortunesEnabled | 更多種類的籤詩
+config.WackyPoopsEnabled | 墮化???的新大便 | 重開遊戲後生效。
+config.DoVanillaItemTweaks | 調整原版道具
+config.ReducedFrights | 減少嚇人的內容 | 模組沒有突然嚇人的畫面，這個只是讓一些東西沒那麼可怕。
+# 敵人和頭目
+config.replacementsEnabled | 隨機替換敵人
+config.legacyReplacementsEnabled | 舊版的敵人替換 | 把預設停用的一些替換加回來。
+config.ChangeAi | 調整原版敵人的行為
+config.BossPoolOverhaulEnabled | 重新安排各層的頭目
+config.ForcingFiendFolioBosses | 盡量只出這個模組的頭目
+config.GatedBosses | 頭目房要用特別的鑰匙 | 下一層生效。
+bossWeightMode | 模組頭目出現的頻率 |  | 1=預設（較常出現）,2=不提高,3=不提高（自訂）
+bossWeightCutoff | 從哪一層之後比較常出現 |  | 1=地下室,2=洞窟,3=深淵,4=子宮
+# 操作
+config.DoubleTapDrop | 連按兩下快速丟下卡牌和飾品
+config.HotkeyConfig.Taunts | 按 + 和 - 嘲諷
+config.HotkeyConfig.Killbinds | 按 End 和 Del 自殺
+config.NameTags | 敵人頭上顯示名字 |  | 0=不顯示,1=一直顯示,2=用按鍵開關
+config.NameTagKeybind | 開關名牌的按鍵 |  | @key
+# 畫面
+config.ShowRoomNames | 顯示房間名稱 |  | 1=一直顯示,2=顯示一下,3=不顯示,4=看地圖時,5=語音
+config.ExtraChargeBar | 最多顯示幾條蓄力條 |  | 0=4 條,1=不限制
+config.RoomNameOpacity | 房間名稱不透明度 |  | 0..9
+config.RoomNameScale | 房間名稱大小 |  | 1=大,2=小,3=強制小,4=自動
+config.FortunePaperOpacity | 籤詩紙不透明度 | 10 是完全不透明。 | 0..10
+config.CursorOptionsScale | 游標大小 |  | 1=一半,2=正常,3=兩倍
+config.CursorOptionsRandomizer | 每個房間隨機換游標
+config.GreatFortune | 射眼淚時顯示籤詩
+# 角色
+config.FiendConfig.ClassicTears | Fiend 的眼淚用舊版樣子 | 更接近 The Devil's Harvest。
+config.MouseGunAiming | Friend 用滑鼠瞄準 | 「自由瞄準」可以朝任何方向射擊。 | 0=跟原版一樣,1=自由瞄準
+config.BonusCharacters | 主選單出現挑戰角色 | 要先完成他們的挑戰。 | 0=關閉,1=Slippy、China、Craig,2=再加上經典 Fiend,3=全部
+config.ItemConfig.OpihuchusDisabled | 停用 Opihuchus
+config.ItemConfig.CetusDisabled | 停用 Cetus
+config.CardConfig.ArcanaKingCardsDisabled | 停用國王卡牌
+config.CardConfig.ArcanaQueenCardsDisabled | 停用皇后卡牌
+config.CardConfig.ArcanaJackCardsDisabled | 停用騎士（J）卡牌
+config.CardConfig.ArcanaTwoCardsDisabled | 停用數字 2 卡牌
+config.CardConfig.ArcanaThreeCardsDisabled | 停用數字 3 卡牌
+# 趣味
+config.ExtraVsPortraits | Fiend 和 Golem 有專屬的頭目戰立繪 |  | 0=關閉,1=開啟
+config.ModeEnabled | 特殊玩法 |  | 0=一般,1=mern,2=super easy,3=stable,4=popo modo
+config.WomanMode | 標出女性敵人 |  | 0=不標,1=有時候,2=全部
+! CursorOptionsVisual
+! MonsoonName
+! JokeCharacters
+! DataHarvesting
+! disableAchievements
+! ImpBabyMode
+! DuelWinner
+
+[sacred-dreams, 3162704178]
+# 介面
+PlayerData.Settings.SandMeterOpacity | 沙量表不透明度 | 1 是完全不透明。 | 0..1
+PlayerData.Settings.SandMeterFade | 沙量表會淡出
+! Grimoire
+[complete eternal repentance edition, 2500963144]
+= EterepRegenMonster,EterepRegenBoss,EterepReplaceChanceFinalBoss,EterepMonstersLimit,EterepReplaceMonster0,EterepReplaceMonster1,EterepReplaceMonster2,EterepReplaceMonster3,EterepReplaceMonster4,EtereplaceChanceBoss,EtereplaceChanceSin,EterepClassicEnemiesPatterns,EterepDamageLimit,EterepChallengeRoom,EterepTranformation,EterepBombtoTrollBomb,EterepReducedArmor,EterepClassicShotSpeed,EterepD6Nerf,EterepJokerNerf,EterepLessKeys,EterepMonstersreward,EterepBossesreward,EterepLessPickupDrops,Eterepeternalarenacanappear,Eterepitemwascollected,Eterepangelicitemappeared,Eterepconfigsaver,Eterepeternalarenawave,Eterepeternalwave,Eterepheartsforeternaltransformation,Eterepeternaltransformation
+# 生成機率
+EterepRegenMonster | 永恆怪物回血 | 永恆小怪會慢慢回血。\n樓層越深回越多。預設「低」 | 0=關閉,1=低,2=中,3=高
+EterepRegenBoss | 永恆頭目回血 | 永恆頭目會慢慢回血。\n預設「低」 | 0=關閉,1=低,2=中,3=高
+EterepMonstersLimit | 每房永恆怪上限 | 一個房間最多幾隻永恆怪。\n0 = 不限制（改用下面「整房全變永恆」的機率）\n預設 3 | 0..4
+EterepReplaceMonster0 | 整房全變永恆機率 | 只有在「每房永恆怪上限 = 0」時才有作用：\n每隻怪各自用這個機率變成永恆怪。\n預設 15 | 0..100
+EterepReplaceMonster1 | 第 1 隻永恆怪機率 | 房間出現第一隻永恆怪的機率。預設 15 | 0..100
+EterepReplaceMonster2 | 第 2 隻永恆怪機率 | 已經有 1 隻時，再多 1 隻的機率。預設 2 | 0..100
+EterepReplaceMonster3 | 第 3 隻永恆怪機率 | 已經有 2 隻時，再多 1 隻的機率。預設 1 | 0..100
+EterepReplaceMonster4 | 第 4 隻永恆怪機率 | 已經有 3 隻時，再多 1 隻的機率。預設 0 | 0..100
+EtereplaceChanceBoss | 永恆頭目機率 | 房間內所有一般頭目變成永恆版的機率（不含最終頭目）。\n進入下一個房間後生效。預設 33 | 0..100
+EterepReplaceChanceFinalBoss | 永恆最終頭目機率 | 媽媽、撒但、羔羊、凹凸、Delirium 等最終頭目變成永恆版的機率。\n進入下一個房間後生效。預設 100 | 0..100
+EtereplaceChanceSin | 永恆七宗罪機率 | 七宗罪迷你頭目變成永恆版的機率。預設 33 | 0..100
+EterepChallengeRoom | 永恆競技場機率 | 從第 1 層第二關起，每層挑戰房變成「永恆競技場」的機率。\n打完波次可拿天使房道具。下一層生效。預設 12 | 0..100
+# 獎勵與變身
+EterepMonstersreward | 永恆怪掉落機率 | 擊殺永恆小怪時掉落拾取物（硬幣、炸彈、鑰匙、心、藥丸、卡片、符文）的機率。預設 20 | 0..100
+EterepBossesreward | 永恆頭目掉永恆之心機率 | 擊殺永恆頭目時掉落永恆之心的機率。\n最終頭目會判定兩次。預設 50 | 0..100
+EterepTranformation | 啟用永恆變身 | 累計撿 10 顆永恆之心（或使用 Prayer Card）後變身：\n獲得飛行、傷害 ×1.2 再 +2。\n注意：原模組只在單人遊戲時累計。預設開啟 | 0=關,1=開
+# 難度調整
+EterepClassicEnemiesPatterns | 經典敵人 AI | 部分怪物與頭目改用舊版（重生前）的攻擊模式。預設關閉 | 0=關,1=開
+EterepClassicShotSpeed | 經典子彈速度 | 原本子彈較慢的怪物改用舊版的較快彈速。預設關閉 | 0=關,1=開
+EterepD6Nerf | D6 換成永恆 D6 | 持有的 D6 會被換成 Eternal D6（有機率吃掉道具）。預設關閉 | 0=關,1=開
+EterepDamageLimit | 限制玩家傷害成長 | 傷害超過 5.3 後，加攻擊的道具效果會越來越弱。預設關閉 | 0=關,1=開
+EterepReducedArmor | 削弱最終頭目護甲 | 降低護甲過高的最終頭目的減傷效果（讓你比較好打）。預設關閉 | 0=關,1=開
+EterepJokerNerf | 削弱 Joker 卡 | 第 5 章（含）以後使用 Joker 卡會改成觸發 The Fool。預設關閉 | 0=關,1=開
+EterepBombtoTrollBomb | 炸彈變 Troll 炸彈機率 | 撿地上免費炸彈時，有機率變成 Troll 炸彈。預設 0 | 0..100
+EterepLessKeys | 鑰匙減少機率 | 第 2 章起，鑰匙有機率被換成心或硬幣。預設 0 | 0..100
+EterepLessPickupDrops | 清房獎勵消失機率 | 清完一般房間後，獎勵有機率不出現。預設 0 | 0..100
+
+[godmodeachievedbeta, 2548296941]
+! persistant.PalaceKills
