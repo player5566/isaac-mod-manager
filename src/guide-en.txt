@@ -1,0 +1,529 @@
+// English setting names, bundled into ModManager.exe. The mod author's own English is used first; this only fills gaps.
+// Same layout as guide-zh.txt. An empty name keeps the author's, a leading + replaces it.
+
+[*]
+! MenuKeybind
+! MenuHint
+! MenuBuzzer
+! MenuPalette
+! GamepadToggle
+! HudOffset
+
+[coop_enhanced, 3711103859]
+# Features
+Config.modules.CoopHUD | 
+Config.modules.CoopLabels | 
+Config.modules.CoopTreasure | 
+Config.modules.CoopMarks | 
+Config.modules.CoopExtras | 
+Config.modules.CoopTwins | 
+Config.modules.CoopFixes | 
+# Treasure rooms
+Config.CoopTreasure.coop_only | 
+Config.CoopTreasure.dead | 
+Config.CoopTreasure.extras |  |  | 0..3
+Config.CoopTreasure.extras_players |  |  | 0..3
+Config.CoopTreasure.max |  |  | 1..12
+Config.CoopTreasure.clean | 
+Config.CoopTreasure.modes.normal |  |  | 0=Never,1=Normal,2=Hard,3=Normal and Hard
+Config.CoopTreasure.modes.greed |  |  | 0=Never,1=Greed,2=Greedier,3=Both
+Config.CoopTreasure.centered | 
+Config.CoopTreasure.offset |  |  | 0..2
+Config.CoopTreasure.radius |  |  | 0..5
+Config.CoopTreasure.safe |  |  | 0=Off,1=Diagonal,2=Horizontal,3=Vertical
+Config.CoopTreasure.render.cycle_delay |  |  | 1..10
+Config.CoopTreasure.render.display | +Show whose item it is |  | 0=Nothing,1=Head,2=Name,3=Head and name
+Config.CoopTreasure.render.head.opacity |  | 1 is fully solid, 0 is invisible. | 0..1
+Config.CoopTreasure.render.text.opacity | +Name Opacity | 1 is fully solid, 0 is invisible. | 0..1
+# Treasure rooms: who gets items
+Config.CoopTreasure.assign.global |  |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose
+Config.CoopTreasure.assign.rooms.TreasureRoom | Treasure room |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+Config.CoopTreasure.assign.rooms.BossRoom | Boss room |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+Config.CoopTreasure.assign.rooms.DevilDeal | Devil deal |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+Config.CoopTreasure.assign.rooms.AngelDeal | Angel deal |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+Config.CoopTreasure.assign.rooms.Planetarium | Planetarium |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+Config.CoopTreasure.assign.rooms.Library | Library |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+Config.CoopTreasure.assign.rooms.SilverRoom | Silver treasure room (Greed) |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+Config.CoopTreasure.assign.rooms.SecretRoom | Secret room |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+Config.CoopTreasure.assign.rooms.SuperSecretRoom | Super secret room |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+Config.CoopTreasure.assign.rooms.UltraSecretRoom | Ultra secret room |  | 0=Disabled (vanilla),1=Free for all,2=Assigned automatically,3=Players choose,4=Use global
+# Treasure rooms: shared item
+Config.CoopTreasure.single.global | 
+Config.CoopTreasure.single.rooms.TreasureRoom | Treasure room shared
+Config.CoopTreasure.single.rooms.BossRoom | Boss room shared
+Config.CoopTreasure.single.rooms.DevilDeal | Devil deal shared
+Config.CoopTreasure.single.rooms.AngelDeal | Angel deal shared
+Config.CoopTreasure.single.rooms.Planetarium | Planetarium shared
+Config.CoopTreasure.single.rooms.Library | Library shared
+Config.CoopTreasure.single.rooms.SilverRoom | Silver treasure room shared
+Config.CoopTreasure.single.rooms.SecretRoom | Secret room shared
+Config.CoopTreasure.single.rooms.SuperSecretRoom | Super secret room shared
+Config.CoopTreasure.single.rooms.UltraSecretRoom | Ultra secret room shared
+# Ghosts
+Config.CoopExtras.ghost_flight.enabled | Ghosts can fly | Dead players can fly as ghosts.
+Config.CoopExtras.ghost_flight.pickups | 
+Config.CoopExtras.ghost_flight.shopping | 
+Config.CoopExtras.ghost_flight.chests | 
+Config.CoopExtras.ghost_flight.interact |  |  | 0=Nothing,1=Enemies,2=Bosses,3=Enemies and bosses,4=Everything (pickups too)
+# Revival
+Config.CoopExtras.greed_revive | Revival machine in Greed shops | Adds a revival machine to the shop after the first floor and before the last.
+Config.CoopExtras.sacrifice_revive.enabled | Revive teammates in sacrifice rooms | Needs REPENTOGON.
+Config.CoopExtras.sacrifice_revive.chance |  | Use decimals: 0.1 is 10%, 1 is 100%. | 0..1
+Config.CoopExtras.sacrifice_revive.increase | 
+# Other changes
+Config.CoopExtras.autopricing.enabled | Devil deals use the nearest player | Prices follow the health of whoever is closest. Keeper prices update too.
+Config.CoopExtras.autopricing.alllost | 
+Config.CoopExtras.perfection.enabled | Perfection counted per player | Each player's no-hit streak is counted separately.
+Config.CoopExtras.perfection.required | 
+Config.CoopExtras.perfection.once | 
+Config.CoopExtras.tainted_bombs | Share Tainted Blue Baby's bombs | When Tainted Blue Baby picks up a bomb, teammates who aren't Tainted Blue Baby get bombs instead.
+# Fixes
+Config.CoopFixes.join.enable | 
+Config.CoopFixes.join.max | +Maximum Visits
+Config.CoopFixes.rejoin | 
+Config.CoopFixes.controls | 
+Config.CoopFixes.trapdoor | 
+Config.CoopFixes.fullscreen.enable | 
+# Players
+Config.players.1.type | Name shown for player 1 | Custom names are set in the game with a command. | 0=P1,1=Character name,2=Custom name
+Config.players.2.type | Name shown for player 2 |  | 0=P2,1=Character name,2=Custom name
+Config.players.3.type | Name shown for player 3 |  | 0=P3,1=Character name,2=Custom name
+Config.players.4.type | Name shown for player 4 |  | 0=P4,1=Character name,2=Custom name
+Config.players.tainted_names | 
+Config.MaxControllers |  |  | 1..50
+Config.debug | 
+! CoopTreasure.player_sync
+! CoopTreasure.fonts
+
+[minimapi, 1978904635]
+# General
+Config.Disable | 
+Config.ShowIcons | 
+Config.OverrideLost | 
+Config.DisplayOnNoHUD | 
+Config.HideInCombat |  |  | 1=Never,2=Bosses only,3=Always
+Config.HideInInvalidRoom | 
+Config.DisplayLevelFlags |  |  | 0=Off,1=Left,2=Bottom
+# Pickups
+Config.ShowPickupIcons | 
+Config.ShowCurrentRoomItems | 
+Config.PickupNoGrouping | 
+Config.OnlyShowVanillaPickups | Only show vanilla pickups
+# Rooms
+Config.ShowShadows | 
+Config.DisplayExploredRooms | 
+Config.AltSemivisitedSprite | 
+Config.ShowGridDistances | 
+Config.HighlightStartRoom | 
+Config.HighlightFurthestRoom | 
+Config.VanillaSecretRoomDisplay | 
+Config.OverrideVoid | 
+# Position and size
+Config.PositionX |  |  | 0..80
+Config.PositionY |  |  | 0..80
+Config.MapFrameWidth |  |  | 10..200
+Config.MapFrameHeight |  |  | 10..200
+Config.SmoothSlidingSpeed |  |  | 0.1..1
+Config.TransparencySmallMap |  |  | 0..1
+Config.TransparencyLargeMap |  |  | 0..1
+Config.LargeMapFadeInOnHold | 
+# Map modes
+Config.AllowToggleSmallMap | 
+Config.AllowToggleBoundedMap | 
+Config.AllowToggleLargeMap | 
+Config.AllowToggleNoMap | 
+# Teleport
+Config.MouseTeleport | 
+Config.MouseTeleportUncleared | +Teleport to uncleared rooms | +When off, you can only teleport to cleared rooms.
+Config.MouseTeleportDisableMovement | 
+Config.MouseTeleportDamageOnCurseRoom | 
+Config.TeleportConfirmKey |  |  | @key
+Config.TeleportConfirmButton |  |  | @pad
+# Colors (0 to 1)
+Config.DefaultRoomColorR |  |  | 0..1
+Config.DefaultRoomColorG |  |  | 0..1
+Config.DefaultRoomColorB |  |  | 0..1
+Config.DefaultOutlineColorR |  |  | 0..1
+Config.DefaultOutlineColorG |  |  | 0..1
+Config.DefaultOutlineColorB |  |  | 0..1
+Config.BorderColorR |  |  | 0..1
+Config.BorderColorG |  |  | 0..1
+Config.BorderColorB |  |  | 0..1
+Config.BorderColorA |  |  | 0..1
+Config.BorderBgColorR |  |  | 0..1
+Config.BorderBgColorG |  |  | 0..1
+Config.BorderBgColorB |  |  | 0..1
+Config.BorderBgColorA |  |  | 0..1
+Config.HighlightStartRoomColorR |  |  | 0..1
+Config.HighlightStartRoomColorG |  |  | 0..1
+Config.HighlightStartRoomColorB |  |  | 0..1
+! Config.ConfigPreset
+! Config.ExternalMap
+
+[enhanced boss bars, 2635267643]
+# Appearance
+BarStyle |  | The boss-specific styles are used for every boss when chosen. | Default=Default,Beast=Beast,Colostomia=Colostomia,Dark Esau=Dark Esau,Delirium=Delirium,Dogma=Dogma,Hush=Hush,Mega Satan=Mega Satan,Mother=Mother,Steven=Steven,Ultra Greed=Ultra Greed,Ultra Greedier=Ultra Greedier,Abyss=Abyss,Copper=Copper,Dots=Dots,Enter the Gungeon=Enter the Gungeon,Flash=Flash,Flip=Flip,Hearts=Hearts,Magic Mushroom=Magic Mushroom,Minimal=Minimal,Minecraft=Minecraft,Playdough Cookie=Playdough Cookie,Planetarium=Planetarium,Revelation=Revelation,Spin To Win=Spin To Win,Terraria=Terraria,TM Trainer=TM Trainer,Void=Void
+Position |  |  | Bottom=Bottom,Top=Top,Left=Left,Right=Right
+Sorting |  | Segments: one bar for each segment. Bosses: one bar per boss. Vanilla: everything in a single bar. | Segments=Segments,Bosses=Bosses,Vanilla=Vanilla
+BarsPerRow |  |  | 1..20
+BarPadding |  |  | 0..100
+ScreenPadding |  |  | 0..100
+ShowNotches | 
+# Text
+InfoText |  |  | None=None,Percent=Percent,HPLeft=HP left
+TextSize | 
+TextTransparency | 
+# Icons and effects
+ShowIcons | 
+ShowCustomIcons | 
+UseChampionColors | 
+ShowStatusEffects | 
+EnableFlashing | 
+EnableInvicibilityIndication | 
+# Which bosses
+EnableSpecificBossbars | 
+ShowInMotherFight | 
+ShowMegaSatan | 
+ShowInBeastFight | 
+DisplayWithSpidermod | 
+
+[external item descriptions, 836319872]
+# General
+Language |  |  | auto=Automatic,en_us=English,zh_cn=简体中文,ja_jp=日本語,ko_kr=한국어,fr=Français,de=Deutsch,ru=Русский,spa=Español,pt=Português,pt_br=Português (BR),it=Italiano,pl=Polski,ro_ro=Română,tr_tr=Türkçe,uk_ua=Українська,cs_cz=Čeština,nl_nl=Nederlands,bul=Български,el_gr=Ελληνικά,vi=Tiếng Việt
+TranslateItemName |  |  | 1=English,2=Same as descriptions,3=Both
+TranslateItemNameDescription |  |  | 1=English,2=Same as descriptions,3=Both,4=Same as "Name Language"
+HideKey |  |  | @key
+HideButton |  |  | @pad
+RefreshRate | 
+# When to show
+InitiallyHidden | 
+HideInBattle | 
+DisableOnCurse | 
+DisableOnAltPath | 
+DisableOnAprilFoolsChallenge | 
+DisableStartOfRunWarnings | 
+MaxDistance | 
+DisplayAllNearby | 
+MaxDescriptionsToDisplay | 
+CoopDescriptions | 
+PairedPlayerDescriptions | 
+# What to show
+DisplayItemInfo | 
+DisplayTrinketInfo | 
+DisplayCardInfo | 
+DisplayPillInfo | 
+DisplaySacrificeInfo | 
+DisplayDiceInfo | 
+DisplaySanguineInfo | 
+PredictionSanguineBond | 
+DisplayCraneInfo | 
+DisplayVoidStatInfo | 
+DisplayGlitchedItemInfo | 
+DisplayFlipItemDescriptions | 
+DisplayTCainSalvageResults | 
+GlitchedCrownSummary | 
+DynamicHealthUps | 
+OnlyShowPillWhenUsedAtLeastOnce | 
+ShowUnidentifiedPillDescriptions | 
+DisplayCardInfoShop | 
+DisplayPillInfoShop | 
+DisplaySoulstoneInfoShop | 
+DisplayObstructedCardInfo | 
+DisplayObstructedPillInfo | 
+DisplayObstructedSoulstoneInfo | 
+DisableObstructionOnFlight | 
+DisplayCardInfoOptions? | 
+DisplayPillInfoOptions? | 
+# Spindown Dice
+SpindownDiceResults | 
+SpindownDiceDisplayID | 
+SpindownDiceDisplayName | 
+SpindownDiceSkipLocked | 
+# Description box
+ShowItemName | 
+ShowItemType | 
+ShowItemIcon | 
+ShowItemDescription | 
+ShowQuality | 
+ShowObjectID | 
+TransformationText | 
+TransformationIcons | 
+TransformationProgress | 
+ShowContainItemPool | 
+ShowItemPoolIcon | 
+ShowItemPoolText | 
+ModIndicatorDisplay |  |  | Both=Name and icon,Name only=Name only,Icon only=Icon only,None=None
+StatChangeIcons | 
+StatAndPickupBulletpoints | 
+# Appearance
+DisplayMode |  |  | default=Top left corner,local=Under the object
+LocalModeCentered | 
+Indicator | How the current object is marked |  | arrow=Arrow,blink=Blink,border=Border,highlight=Highlight,none=None
+Size |  |  | 0.5..2
+LocalModeSize |  |  | 0.5..2
+SizeHotkey |  |  | @key
+MarkupSize |  |  | default=Default,big=Big,small=Small
+Transparency |  | ^1 is fully solid. | 0..1
+XPosition |  |  | 0..500
+YPosition |  |  | 0..500
+TextboxWidth |  |  | 1..500
+LineHeight |  |  | 1..30
+ColorblindMode |  |  | 0=Off,1=Protanopia,2=Deuteranopia,3=Tritanopia
+# Item reminder (hold a key)
+ItemReminderEnabled | 
+BagOfCraftingToggleKey |  |  | 8=Bomb,9=Use item,10=Pill / card,11=Drop,12=Pause,13=Map
+ItemReminderDisplayMode |  |  | All=Overview and categories,NoOverview=Categories only,Classic=Overview only
+ItemReminderDisableInputs | 
+ItemReminderShowHiddenInfo | 
+ItemReminderShowRNGCheats | 
+ItemReminderMaxEntriesCount |  |  | 0..10
+ItemReminderOverviewHideAfterRows |  |  | 1..20
+ItemReminderNavigateLeftButton |  |  | 0=Move left,1=Move right,2=Move up,3=Move down,4=Shoot left,5=Shoot right,6=Shoot up,7=Shoot down,8=Bomb,9=Use item,10=Pill / card,11=Drop,12=Pause,13=Map
+ItemReminderNavigateRightButton |  |  | 0=Move left,1=Move right,2=Move up,3=Move down,4=Shoot left,5=Shoot right,6=Shoot up,7=Shoot down,8=Bomb,9=Use item,10=Pill / card,11=Drop,12=Pause,13=Map
+ItemReminderNavigateUpButton |  |  | 0=Move left,1=Move right,2=Move up,3=Move down,4=Shoot left,5=Shoot right,6=Shoot up,7=Shoot down,8=Bomb,9=Use item,10=Pill / card,11=Drop,12=Pause,13=Map
+ItemReminderNavigateDownButton |  |  | 0=Move left,1=Move right,2=Move up,3=Move down,4=Shoot left,5=Shoot right,6=Shoot up,7=Shoot down,8=Bomb,9=Use item,10=Pill / card,11=Drop,12=Pause,13=Map
+# Bag of Crafting (Tainted Cain)
+DisplayBagOfCrafting |  |  | always=Always,hold=While holding up the bag,never=Never
+BagOfCraftingDisplayRecipesMode |  |  | Recipe List=All recipes,Learned Recipe List=Recipes you know,Item Probability=Pool and quality chances,Preview Only=Preview when the bag is full,Pickups Only=Pickups on the floor only
+BagOfCraftingHideInBattle | 
+BagOfCraftingSortOrder |  |  | Quality=Quality then name,Name=Name
+BagOfCraftingDisplayNames | 
+BagOfCraftingDisplayIcons | +Always show recipes as 8 icons | +When off, identical ingredients are grouped together.
+BagOfCraftingShowControls | 
+BagOfCraftingResults | 
+BagOfCraftingCombinationMax | 
+BagOfCraftingRandomResults | 
+CraftingHideKey |  |  | @key
+CraftingHideButton |  |  | @pad
+CraftingResultKey |  |  | @key
+CraftingResultButton |  |  | @pad
+CraftingSearchKey |  |  | @key
+# Collection page (REPENTOGON)
+HideUncollectedItemDescriptions | 
+ItemCollectionIndicator | 
+RGON_ShowOnCollectionPage | 
+RGON_DonationMachineDescriptions | 
+# Mouse
+EnableMouseControls | 
+ShowCursor | 
+! SaveGameNumber
+! FontType
+! TextColor
+! ItemNameColor
+! TransformationColor
+! ErrorColor
+! ModIndicatorTextColor
+! ItemPoolTextColor
+! ItemCollectionColor
+
+[goodtripfixed, 2916069863]
+# Map
+KeyboardMapEnable | 
+CursorOnGameMap | 
+MinimapScale | +Minimap Scale | ^10 is normal size, 5 is half, 25 is 2.5x. | 5..25
+DimMapInCombat | 
+DimMapAlpha | +Dimmed Map Opacity |  | 5..100
+ShowSpecialIcons | 
+SpecialIconsOnGameMap | 
+# Fairness
+AllowNeighborRoom | 
+AllowAnyRoom | 
+FairTripPath | 
+FairTripTime | 
+FollowCurseOfLost | 
+ArriveAtDoor | 
+# Shortcuts
+LastRoomShortcut | 
+FastRestartEnable | 
+AllowBookmarking | 
+QuicklyOneRoomMove | 
+# Controls
+FasterCursorMove | 
+CursorSpeed | +Cursor Speed | ^10 is normal, 5 is half, 30 is triple. | 5..30
+IgnoreMovementKeys | 
+NoShootWhenClick | 
+SwapAnalogSticks | Swap left and right sticks
+# Display
+TeleportAnimation | 
+FastTransition | 
+ShowClashWarning | 
+DangerCautionCompat | 
+# Click calibration
+CalibMainX | +Click calibration: sideways
+CalibMainY | +Click calibration: up and down
+CalibMirrorX | +Mirror world calibration: sideways
+CalibMirrorY | +Mirror world calibration: up and down
+
+[timemachinefixed, 3169946719]
+# Speed
+speedmax | Maximum speed | The higher the number, the faster machines run. | 1..10
+speeda | Acceleration | How much the speed grows while you touch the machine. ^Use decimals: 0.05 is 5%. | 0.01..0.5
+enableModded | 
+moddedmax | Maximum speed for modded machines | A lower value is safer. | 1..10
+enableChest | 
+# Safety
+preventDeath | 
+pauseInvincible | 
+holdItems | 
+supressFly | 
+supressBomb | 
+
+[better_eternal_d6_counter, 3850692984]
+# Display
+settings.popupSeconds |  |  | 1..10
+settings.scale |  |  | 1..6
+settings.lift |  |  | 0..150
+settings.spacing | 
+settings.goodColor |  |  | 1=Green,2=Red,3=Cyan,4=Yellow,5=Orange,6=White
+settings.burnColor |  |  | 1=Green,2=Red,3=Cyan,4=Yellow,5=Orange,6=White
+settings.animation | 
+# Sound
+settings.sound | 
+settings.volume | 
+
+[golden penny fast pickup, 3715733372]
+# Settings
+Enabled | Fast pickup on
+LoopCount |  | ^Higher is faster. The game shows this number plus 1.
+ToggleKey |  |  | @key
+
+[terateraponponnopperarii, 3814102962]
+# Settings
+Volume |  |  | 0..100
+Explosion |  |  | 0=Disabled,1=Visual effect only,2=Real explosion
+
+[smart_culling, 3847051674]
+# Performance
+file.settings.cullingMode | Performance mode |  | 1=Off,2=On
+file.settings.cullingPreset | Preset | "Performance" runs smoothest but shows fewer tears and effects. | 1=Performance,2=Balanced,3=Quality
+file.settings.laserCap |  |  | 30..100
+file.settings.effectCap | Effect limit | Old effects are removed above this number. 0 keeps none, -1 means no limit.
+file.settings.tearCadence |  |  | 3..15
+file.settings.laserCadence |  |  | 4..15
+file.settings.janitorDelay | Clear tears after a room is cleared |  | -1=Never,2=2 seconds,3=3 seconds,4=4 seconds,5=5 seconds
+
+[monstersmonthly, 3805721981]
+# Enemies
+file.settings.stitchBoyMode | 
+file.settings.babybonesNerf | 
+file.settings.flyvertOrbitMode | 
+file.settings.dheartOrbit | 
+file.settings.subneedleBlood | 
+
+[heaven's call, 3503885496]
+# Chances
+file.settings.roomSpawnChance | +Challenge room chance (chapters 2-3, %)
+file.settings.roomSpawnChance2 | +Challenge room chance (chapters 4.5 and 5, %)
+file.settings.lunarRoomSpawnChance | 
+file.settings.redErrantSpawnChance | 
+file.settings.eternalChance | 
+# Other
+file.settings.ultraSkin | 
+file.settings.victoryChest | 
+file.settings.astraltooltip | 
+file.settings.taintedTreasurePool |  |  | 0=Not set (off),1=On,2=Off
+
+[!zh_cn translation mods, 3443041814]
+# Settings
+DescTrans | 
+AccurateBlurb | 
+OtherTrans | 
+DamnationEID | 
+betterQuality | 
+FancySyn | 
+! ReplaceChance
+
+[fiendfolio-reloaded, 3778123093]
+# General
+config.ItemsEnabled | Items
+config.CardsEnabled | Cards
+config.CustomMusicEnabled | 
+config.CustomCursesEnabled | 
+config.CustomFortunesEnabled | 
+config.WackyPoopsEnabled | 
+config.DoVanillaItemTweaks | 
+config.ReducedFrights | 
+# Enemies and bosses
+config.replacementsEnabled | 
+config.legacyReplacementsEnabled | 
+config.ChangeAi | 
+config.BossPoolOverhaulEnabled | 
+config.ForcingFiendFolioBosses | 
+config.GatedBosses | 
+bossWeightMode | 
+bossWeightCutoff | 
+# Controls
+config.DoubleTapDrop | 
+config.HotkeyConfig.Taunts | 
+config.HotkeyConfig.Killbinds | 
+config.NameTags |  |  | 0=Off,1=Always,2=Toggle with a key
+config.NameTagKeybind |  |  | @key
+# Display
+config.ShowRoomNames |  |  | 1=Always,2=Briefly,3=Never,4=With the map,5=Voice
+config.ExtraChargeBar |  |  | 0=4 bars,1=No limit
+config.RoomNameOpacity |  |  | 0..9
+config.RoomNameScale | 
+config.FortunePaperOpacity |  |  | 0..10
+config.CursorOptionsScale | 
+config.CursorOptionsRandomizer | +Random cursor in every room
+config.GreatFortune | 
+# Characters
+config.FiendConfig.ClassicTears | Classic Fiend tears | Closer to The Devil's Harvest.
+config.MouseGunAiming |  |  | 0=Vanilla,1=Free aiming
+config.BonusCharacters | +Challenge characters on the main menu | Their challenges have to be completed first. | 0=Off,1=Slippy / China / Craig,2=Classic Fiend too,3=All
+config.ItemConfig.OpihuchusDisabled | 
+config.ItemConfig.CetusDisabled | 
+config.CardConfig.ArcanaKingCardsDisabled | 
+config.CardConfig.ArcanaQueenCardsDisabled | 
+config.CardConfig.ArcanaJackCardsDisabled | 
+config.CardConfig.ArcanaTwoCardsDisabled | 
+config.CardConfig.ArcanaThreeCardsDisabled | 
+# Fun
+config.ExtraVsPortraits |  |  | 0=Off,1=On
+config.ModeEnabled |  |  | 0=Normal,1=mern,2=super easy,3=stable,4=popo modo
+config.WomanMode |  |  | 0=Off,1=Sometimes,2=All
+! CursorOptionsVisual
+! MonsoonName
+! JokeCharacters
+! DataHarvesting
+! disableAchievements
+! ImpBabyMode
+! DuelWinner
+
+[sacred-dreams, 3162704178]
+# HUD
+PlayerData.Settings.SandMeterOpacity | Sand meter opacity | 1 is fully solid. | 0..1
+PlayerData.Settings.SandMeterFade | Sand meter fades out
+! Grimoire
+[complete eternal repentance edition, 2500963144]
+= EterepRegenMonster,EterepRegenBoss,EterepReplaceChanceFinalBoss,EterepMonstersLimit,EterepReplaceMonster0,EterepReplaceMonster1,EterepReplaceMonster2,EterepReplaceMonster3,EterepReplaceMonster4,EtereplaceChanceBoss,EtereplaceChanceSin,EterepClassicEnemiesPatterns,EterepDamageLimit,EterepChallengeRoom,EterepTranformation,EterepBombtoTrollBomb,EterepReducedArmor,EterepClassicShotSpeed,EterepD6Nerf,EterepJokerNerf,EterepLessKeys,EterepMonstersreward,EterepBossesreward,EterepLessPickupDrops,Eterepeternalarenacanappear,Eterepitemwascollected,Eterepangelicitemappeared,Eterepconfigsaver,Eterepeternalarenawave,Eterepeternalwave,Eterepheartsforeternaltransformation,Eterepeternaltransformation
+# Spawn chances
+EterepRegenMonster | Eternal monsters regenerate | Eternal monsters slowly heal, more on deeper floors.\nDefault: Low | 0=Off,1=Low,2=Medium,3=High
+EterepRegenBoss | Eternal bosses regenerate | Eternal bosses slowly heal.\nDefault: Low | 0=Off,1=Low,2=Medium,3=High
+EterepMonstersLimit | Eternal monsters per room | The most eternal monsters a room can have.\n0 = no limit (uses the "any monster" chance below)\nDefault: 3 | 0..4
+EterepReplaceMonster0 | Chance for any monster to be eternal | Only used when "Eternal monsters per room" is 0:\neach monster has this chance to become eternal.\nDefault: 15 | 0..100
+EterepReplaceMonster1 | Chance of a 1st eternal monster | Chance that a room has its first eternal monster. Default: 15 | 0..100
+EterepReplaceMonster2 | Chance of a 2nd eternal monster | Chance of another one when there is already 1. Default: 2 | 0..100
+EterepReplaceMonster3 | Chance of a 3rd eternal monster | Chance of another one when there are already 2. Default: 1 | 0..100
+EterepReplaceMonster4 | Chance of a 4th eternal monster | Chance of another one when there are already 3. Default: 0 | 0..100
+EtereplaceChanceBoss | Eternal boss chance | Chance that all regular bosses in a room are eternal (final bosses not included).\nTakes effect in the next room. Default: 33 | 0..100
+EterepReplaceChanceFinalBoss | Eternal final boss chance | Chance that final bosses such as Mom, Satan, The Lamb, ??? and Delirium are eternal.\nTakes effect in the next room. Default: 100 | 0..100
+EtereplaceChanceSin | Eternal sin chance | Chance that the Seven Deadly Sins mini-bosses are eternal. Default: 33 | 0..100
+EterepChallengeRoom | Eternal arena chance | From the second floor of chapter 1 on, chance that a floor's challenge room becomes an "eternal arena".\nClearing its waves gives an angel room item. Takes effect on the next floor. Default: 12 | 0..100
+# Rewards and transformation
+EterepMonstersreward | Eternal monster drop chance | Chance that an eternal monster drops a pickup when killed. Default: 20 | 0..100
+EterepBossesreward | Eternal heart chance from eternal bosses | Chance that an eternal boss drops an eternal heart when killed.\nFinal bosses roll twice. Default: 50 | 0..100
+EterepTranformation | Eternal transformation | Collect 10 eternal hearts (or use Prayer Card) to transform:\nflight, damage x1.2 and then +2.\nThe original mod only counts them in single-player. Default: on | 0=Off,1=On
+# Difficulty
+EterepClassicEnemiesPatterns | Classic enemy AI | Some monsters and bosses use their older (pre-Rebirth) attack patterns. Default: off | 0=Off,1=On
+EterepClassicShotSpeed | Classic shot speed | Monsters with slow shots use the faster, older shot speed. Default: off | 0=Off,1=On
+EterepD6Nerf | Replace D6 with Eternal D6 | The D6 you hold is swapped for the Eternal D6, which may delete items. Default: off | 0=Off,1=On
+EterepDamageLimit | Limit damage growth | Above 5.3 damage, damage items become weaker and weaker. Default: off | 0=Off,1=On
+EterepReducedArmor | Weaker final boss armor | Final bosses with very high armor block less damage, so they are easier. Default: off | 0=Off,1=On
+EterepJokerNerf | Weaker Joker card | From chapter 5 on, the Joker card works like The Fool. Default: off | 0=Off,1=On
+EterepBombtoTrollBomb | Bombs become troll bombs | Chance that a free bomb on the floor becomes a troll bomb when picked up. Default: 0 | 0..100
+EterepLessKeys | Fewer keys | From chapter 2 on, chance that a key is replaced by a heart or coin. Default: 0 | 0..100
+EterepLessPickupDrops | No room clear reward | Chance that clearing a normal room gives nothing. Default: 0 | 0..100
+
+[godmodeachievedbeta, 2548296941]
+! persistant.PalaceKills

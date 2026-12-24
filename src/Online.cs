@@ -56,8 +56,8 @@ namespace IsaacModManager
             }
             catch (Exception ex)
             {
-                st.Log("net.log", "檢查中斷：" + ex.GetType().Name + " " + ex.Message);
-                Net("這次沒辦法檢查前置：" + ex.Message);
+                st.Log("net.log", L.F("檢查中斷：{0} {1}", ex.GetType().Name, ex.Message));
+                Net(L.F("這次沒辦法檢查前置：{0}", ex.Message));
             }
             finally { checking = false; }
         }
@@ -67,8 +67,8 @@ namespace IsaacModManager
             // 先查現在開著的，再查關著的
             var ids = (only ?? st.Mods.Where(st.NeedsCheck)).Where(m => m.WorkshopId != null).OrderByDescending(m => m.Want).Select(m => m.WorkshopId).Distinct().ToList();
             if (ids.Count == 0) { Net(null); return; }
-            Net("正在向 Steam 讀取模組資料…");
-            try { await FetchDetails(ids); depsDirty = true; } catch (Exception ex) { st.Log("net.log", "GetPublishedFileDetails：" + ex.Message); }
+            Net(L.T("正在向 Steam 讀取模組資料…"));
+            try { await FetchDetails(ids); depsDirty = true; } catch (Exception ex) { st.Log("net.log", L.F("GetPublishedFileDetails：{0}", ex.Message)); }
             if (IsDisposed) return;
             await DownloadMissingThumbs();
 
@@ -82,12 +82,12 @@ namespace IsaacModManager
             {
                 if (IsDisposed) return;
                 string id = queue.Dequeue();
-                Net("正在檢查前置模組… " + (done + fail + 1) + "/" + ids.Count + "（可以照常使用）");
+                Net(L.F("正在檢查前置模組… {0}/{1}（可以照常使用）", done + fail + 1, ids.Count));
                 List<ReqItem> reqs = null;
                 Exception err = null;
                 try { reqs = await FetchReqs(id); } catch (Exception ex) { err = ex; }
                 if (IsDisposed) return;
-                if (err != null) st.Log("net.log", id + "：" + err.GetType().Name + " " + err.Message);
+                if (err != null) st.Log("net.log", L.F("{0}：{1} {2}", id, err.GetType().Name, err.Message));
 
                 if (err == null)
                 {
@@ -102,10 +102,10 @@ namespace IsaacModManager
                 else if (err is RateLimitException)
                 {
                     queue.Enqueue(id);
-                    if (blocks >= backoff.Length) { stop = "Steam 暫時不給查，還剩 " + queue.Count + " 個前置沒檢查，下次開啟會自動接著查。"; break; }
+                    if (blocks >= backoff.Length) { stop = L.F("Steam 暫時不給查，還剩 {0} 個前置沒檢查，下次開啟會自動接著查。", queue.Count); break; }
                     for (int sec = backoff[blocks++]; sec > 0; sec--)
                     {
-                        Net("前置檢查 " + done + "/" + ids.Count + "：Steam 要求暫停，" + (sec / 60) + ":" + (sec % 60).ToString("00") + " 後自動繼續（可以照常使用）");
+                        Net(L.F("前置檢查 {0}/{1}：Steam 要求暫停，{2}:{3} 後自動繼續（可以照常使用）", done, ids.Count, sec / 60, (sec % 60).ToString("00")));
                         await Task.Delay(1000);
                         if (IsDisposed) return;
                     }
@@ -124,14 +124,14 @@ namespace IsaacModManager
                     tries.TryGetValue(id, out n);
                     tries[id] = n + 1;
                     if (n < 1) queue.Enqueue(id); else fail++;
-                    if (++netFails >= 5) stop = "連不上 Steam，剩下的前置下次開啟再查。";
+                    if (++netFails >= 5) stop = L.T("連不上 Steam，剩下的前置下次開啟再查。");
                 }
                 await Task.Delay(gap);
             }
             SaveDepsNow();
             if (IsDisposed) return;
             Net(stop);
-            if (stop == null && done > 0) SetHint("前置檢查完成（" + done + " 個）" + (fail > 0 ? "，" + fail + " 個查不到" : "") + "。");
+            if (stop == null && done > 0) SetHint(L.F("前置檢查完成（{0} 個）{1}。", done, fail > 0 ? L.F("，{0} 個查不到", fail) : ""));
         }
 
         void SaveDepsNow()
@@ -202,7 +202,7 @@ namespace IsaacModManager
         static List<ReqItem> ParseReqs(string id, string html)
         {
             // 錯誤頁也可能回 200。不是真正的模組頁面就不能當成「沒有前置」記下來。
-            if (html.IndexOf("workshopItemTitle", StringComparison.Ordinal) < 0) throw new NoPageException("不是模組頁面");
+            if (html.IndexOf("workshopItemTitle", StringComparison.Ordinal) < 0) throw new NoPageException(L.T("不是模組頁面"));
             var list = new List<ReqItem>();
             int i = html.IndexOf("id=\"RequiredItems\"", StringComparison.Ordinal);
             if (i < 0) return list;

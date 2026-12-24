@@ -47,23 +47,23 @@ namespace IsaacModManager
             string error = null;
             try
             {
-                if (asked) SetHint("正在檢查管理器有沒有新版…");
+                if (asked) SetHint(L.T("正在檢查管理器有沒有新版…"));
                 var resp = await http.GetAsync(UpdateApi);
                 resp.EnsureSuccessStatusCode();
                 var o = new JavaScriptSerializer().DeserializeObject(await resp.Content.ReadAsStringAsync()) as Dictionary<string, object>;
                 object tag = null;
                 if (o != null) o.TryGetValue("tag_name", out tag);
                 found = ParseVersion(tag as string);
-                if (found == null) error = "GitHub 回傳的內容看不懂";
+                if (found == null) error = L.T("GitHub 回傳的內容看不懂");
             }
-            catch (TaskCanceledException) { error = "連線太久沒有回應"; }
+            catch (TaskCanceledException) { error = L.T("連線太久沒有回應"); }
             catch (Exception ex) { error = (ex.InnerException ?? ex).Message; }
             finally { updateBusy = false; }
             if (IsDisposed) return;
             if (error != null)
             {
-                st.Log("net.log", "檢查新版：" + error);
-                if (asked) { SetHint(""); Dlg.Tell(this, "這次沒辦法檢查新版：\n" + error + "\n\n晚點再試，或直接到下載頁看：\n" + UpdatePage); }
+                st.Log("net.log", L.F("檢查新版：{0}", error));
+                if (asked) { SetHint(""); Dlg.Tell(this, L.F("這次沒辦法檢查新版：\n{0}\n\n晚點再試，或直接到下載頁看：\n{1}", error, UpdatePage)); }
                 return;
             }
             st.Settings.LastUpdateCheck = DateTime.Now.ToString("s");
@@ -73,7 +73,7 @@ namespace IsaacModManager
             {
                 SetHint("");
                 if (newer) OfferUpdate(Short(found));
-                else Dlg.Tell(this, "已經是最新版（" + Short(current) + "）。");
+                else Dlg.Tell(this, L.F("已經是最新版（{0}）。", Short(current)));
             }
             else if (newer && Short(found) != st.Settings.SkipVersion) newVersion = Short(found);
         }
@@ -81,11 +81,11 @@ namespace IsaacModManager
         void OfferUpdate(string v)
         {
             newVersion = null;
-            int a = Dlg.Choose(this, "管理器有新版 " + v + "，你現在用的是 " + Short(current) + "。\n\n更新方法：下載新的 ModManager.exe，關掉管理器，再蓋掉舊的那個。\n組合和設定都會留著。", "打開下載頁", "略過這一版", "以後再說");
-            if (a == 1) { st.Settings.SkipVersion = v; SafeSaveSettings(); SetHint("不會再提醒 " + v + "，等更新的版本出來再說。"); }
+            int a = Dlg.Choose(this, L.F("管理器有新版 {0}，你現在用的是 {1}。\n\n更新方法：下載新的 ModManager.exe，關掉管理器，再蓋掉舊的那個。\n組合和設定都會留著。", v, Short(current)), L.T("打開下載頁"), L.T("略過這一版"), L.T("以後再說"));
+            if (a == 1) { st.Settings.SkipVersion = v; SafeSaveSettings(); SetHint(L.F("不會再提醒 {0}，等更新的版本出來再說。", v)); }
             if (a != 0) return;
-            try { StartProc(UpdatePage, ""); SetHint("已打開下載頁。下載後先關掉管理器，再蓋掉舊的 ModManager.exe。"); }
-            catch (Exception ex) { SetHint("打不開網頁：" + ex.Message + "　網址：" + UpdatePage); }
+            try { StartProc(UpdatePage, ""); SetHint(L.T("已打開下載頁。下載後先關掉管理器，再蓋掉舊的 ModManager.exe。")); }
+            catch (Exception ex) { SetHint(L.F("打不開網頁：{0}　網址：{1}", ex.Message, UpdatePage)); }
         }
     }
 }

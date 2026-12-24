@@ -360,7 +360,7 @@ namespace IsaacModManager
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                 using (var path = Rounded(new Rectangle(0, 0, size - 1, size - 1), size / 7))
                 using (var b = new SolidBrush(col)) g.FillPath(b, path);
-                using (var f = new Font("Microsoft JhengHei UI", size * 0.42f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var f = new Font(L.FontName, size * 0.42f, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                     g.DrawString(letter, f, Brushes.White, new RectangleF(0, 0, size, size), sf);
             }
@@ -457,7 +457,7 @@ namespace IsaacModManager
         {
             if (Font != null) return;
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) S = g.DpiX / 96f;
-            Font = new Font("Microsoft JhengHei UI", 10f);
+            Font = new Font(L.FontName, 10f);
         }
 
         public static FlatButton Button(string text, Look look = Look.Normal)
@@ -489,7 +489,7 @@ namespace IsaacModManager
         public static int Choose(IWin32Window owner, string text, params string[] buttons)
         {
             if (Auto != null) return Auto(text, buttons);
-            using (var f = Shell("以撒模組管理器"))
+            using (var f = Shell(L.T("以撒模組管理器")))
             {
                 int res = buttons.Length - 1;
                 var tl = new TableLayoutPanel { AutoSize = true, ColumnCount = 1 };
@@ -504,7 +504,7 @@ namespace IsaacModManager
                 tl.Controls.Add(Row(bs.Reverse().ToArray()));
                 f.Controls.Add(tl);
                 // 刪除類的對話框，按 Enter 預設是「取消」，免得手滑
-                var def = buttons[0].StartsWith("刪除") ? bs[bs.Length - 1] : bs[0];
+                var def = buttons[0].StartsWith(L.T("刪除")) ? bs[bs.Length - 1] : bs[0];
                 f.AcceptButton = def;
                 f.CancelButton = bs[bs.Length - 1];
                 f.Shown += (s, e) => def.Focus();
@@ -515,8 +515,44 @@ namespace IsaacModManager
             }
         }
 
-        public static void Tell(IWin32Window owner, string text) { Choose(owner, text, "知道了"); }
-        public static bool Confirm(IWin32Window owner, string text, string yes) { return Choose(owner, text, yes, "取消") == 0; }
+        public static void Tell(IWin32Window owner, string text) { Choose(owner, text, L.T("知道了")); }
+        public static bool Confirm(IWin32Window owner, string text, string yes) { return Choose(owner, text, yes, L.T("取消")) == 0; }
+
+        // 第一次啟動時選語言。直接關掉就回傳 null，這次先用 guess，下次再問
+        public static string PickLang(string guess)
+        {
+            const string text = "請選擇語言\n请选择语言\nChoose your language";
+            var order = L.Codes.OrderBy(c => c == guess ? 0 : 1).ToArray();
+            var names = order.Select(c => L.Names[Array.IndexOf(L.Codes, c)]).ToArray();
+            if (Auto != null) { int n = Auto(text, names); return n < 0 ? null : order[n]; }
+            using (var f = Shell("Isaac Mod Manager"))
+            {
+                string res = null;
+                var tl = new TableLayoutPanel { AutoSize = true, ColumnCount = 1 };
+                tl.Controls.Add(new Label { Text = text, AutoSize = true, MinimumSize = new Size(Px(300), 0), TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(0, 0, 0, Px(12)) });
+                for (int i = 0; i < order.Length; i++)
+                {
+                    string c = order[i];
+                    var b = Button(names[i], i == 0 ? Look.Primary : Look.Normal);
+                    b.AutoSize = false;
+                    b.Size = new Size(Px(300), Px(42));
+                    b.Margin = new Padding(0, Px(4), 0, Px(4));
+                    b.TabIndex = i;
+                    b.Click += (s, e) => { res = c; f.Close(); };
+                    tl.Controls.Add(b);
+                    if (i == 0) { f.AcceptButton = b; f.Shown += (s, e) => b.Focus(); }
+                }
+                tl.Controls.Add(new Label { Text = "之後可以在「工具」裡更換\n之后可以在“工具”里更换\nYou can change this later under Tools", AutoSize = true, MinimumSize = new Size(Px(300), 0), TextAlign = ContentAlignment.MiddleCenter, Tag = "sub", Margin = new Padding(0, Px(10), 0, 0) });
+                f.Controls.Add(tl);
+                f.KeyPreview = true;
+                f.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) f.Close(); };
+                Theme.Apply(f);
+                f.StartPosition = FormStartPosition.CenterScreen;
+                f.ShowInTaskbar = true;
+                f.ShowDialog();
+                return res;
+            }
+        }
 
         public static string[] Ask(IWin32Window owner, string title, string[] prompts, string[] defs)
         {
@@ -532,8 +568,8 @@ namespace IsaacModManager
                     boxes[i].Box.MaxLength = 200;
                     tl.Controls.Add(boxes[i]);
                 }
-                var ok = Button("確定", Look.Primary);
-                var cancel = Button("取消");
+                var ok = Button(L.T("確定"), Look.Primary);
+                var cancel = Button(L.T("取消"));
                 ok.DialogResult = DialogResult.OK;
                 cancel.DialogResult = DialogResult.Cancel;
                 tl.Controls.Add(Row(cancel, ok));

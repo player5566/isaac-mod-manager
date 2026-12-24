@@ -38,6 +38,7 @@ namespace IsaacModManager
         public Dictionary<string, string> News { get; set; }               // 模組資料夾 → 「新加入」或「1.0 → 1.1」
         public bool AutoEnableDeps { get; set; }
         public string Theme { get; set; } // dark / light
+        public string Lang { get; set; }  // zh-TW / zh-CN / en；空的代表還沒選過
         public string Sort { get; set; }  // name / on / updated / added / deps / folder / custom
         public bool SortReverse { get; set; }
         public string LauncherPath { get; set; } // 上次看到的懺悔龍啟動器
@@ -158,7 +159,7 @@ namespace IsaacModManager
             {
                 string g = Locate.Game(ToolDir, Settings.GamePath, search);
                 if (g == null && askGame != null && (g = askGame()) == null) throw new OperationCanceledException();
-                if (g == null) throw new DirectoryNotFoundException("找不到以撒裝在哪裡。打開管理器，它會請你選遊戲資料夾。");
+                if (g == null) throw new DirectoryNotFoundException(L.T("找不到以撒裝在哪裡。打開管理器，它會請你選遊戲資料夾。"));
                 located = true;
                 SetGame(g);
             }
@@ -198,10 +199,23 @@ namespace IsaacModManager
             if (File.Exists(bak))
             {
                 T o = TryParse<T>(ReadRetry(bak));
-                if (o != null) { LoadWarning = name + " 壞掉了，已改用上一次的備份。"; return o; }
+                if (o != null) { LoadWarning = L.F("{0} 壞掉了，已改用上一次的備份。", name); return o; }
             }
-            LoadWarning = name + " 壞掉了，而且沒有能用的備份，所以從空的開始（壞掉的檔案留在 ModManager 資料夾）。";
+            LoadWarning = L.F("{0} 壞掉了，而且沒有能用的備份，所以從空的開始（壞掉的檔案留在 ModManager 資料夾）。", name);
             return new T();
+        }
+
+        // 視窗打開之前就要知道語言，所以先單獨讀這一項；讀不到就當作還沒選
+        public static string PeekLang(string toolDir)
+        {
+            foreach (var f in new[] { "settings.json", "settings.json.bak" })
+                try
+                {
+                    var s = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Deserialize<Settings>(File.ReadAllText(Path.Combine(toolDir, f), Encoding.UTF8));
+                    if (s != null) return L.Known(s.Lang) ? s.Lang : null;
+                }
+                catch { }
+            return null;
         }
 
         T TryParse<T>(string text) where T : class
@@ -216,7 +230,7 @@ namespace IsaacModManager
                 try { return File.ReadAllText(p, Encoding.UTF8); }
                 catch (IOException ex)
                 {
-                    if (i >= 8) throw new IOException(Path.GetFileName(p) + " 被其他程式佔用，讀不到。請稍後再開一次。\n（" + ex.Message + "）");
+                    if (i >= 8) throw new IOException(L.F("{0} 被其他程式佔用，讀不到。請稍後再開一次。\n（{1}）", Path.GetFileName(p), ex.Message));
                     Thread.Sleep(100);
                 }
             }
@@ -653,7 +667,7 @@ namespace IsaacModManager
             // 套用前先把「現在硬碟上的狀態」存成自動備份，弄錯了可以載回來。備份存不下來就不要動模組。
             SetPreset(AutoBackupName, Mods.Where(m => m.OnDisk).Select(m => m.Folder).ToList());
             try { SavePresets(); }
-            catch (Exception ex) { errs.Add("自動備份存不下來，所以沒有動任何模組：" + ex.Message); return errs; }
+            catch (Exception ex) { errs.Add(L.F("自動備份存不下來，所以沒有動任何模組：{0}", ex.Message)); return errs; }
             foreach (var m in changed)
             {
                 try
@@ -669,7 +683,7 @@ namespace IsaacModManager
                 }
                 catch (Exception ex)
                 {
-                    errs.Add(DisplayName(m) + "：" + ex.Message);
+                    errs.Add(L.F("{0}：{1}", DisplayName(m), ex.Message));
                 }
             }
             return errs;
@@ -719,7 +733,7 @@ namespace IsaacModManager
                 var s = new ReqStatus { Id = r.Id, Title = r.Title, State = 2 };
                 // 懺悔龍只看遊戲有沒有真的裝好。工作坊那個只是安裝檔，有沒有訂閱、開不開都不算數
                 Mod dep = r.Id == RgonId ? null : Provider(r.Id, m);
-                if (r.Id == RgonId) { s.Title = "REPENTOGON 懺悔龍"; s.State = RgonInstalled ? 3 : 4; }
+                if (r.Id == RgonId) { s.Title = L.T("REPENTOGON 懺悔龍"); s.State = RgonInstalled ? 3 : 4; }
                 if (dep != null)
                 {
                     s.Mod = dep;

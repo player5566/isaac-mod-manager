@@ -10,13 +10,13 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("以撒模組管理器")]
-[assembly: AssemblyVersion("3.5.1.0")]
+[assembly: AssemblyVersion("3.6.0.0")]
 
 namespace IsaacModManager
 {
     public class Options
     {
-        public string ModsDir, Snapshot, SnapConfig, Select, ApplyPreset, Log, Theme;
+        public string ModsDir, Snapshot, SnapConfig, Select, ApplyPreset, Log, Theme, Lang;
         public bool Offline, Quiet;
         public int Wait = 1000;
 
@@ -37,6 +37,7 @@ namespace IsaacModManager
                 else if (k == "--snap-config") o.SnapConfig = v;
                 else if (k == "--select") o.Select = v;
                 else if (k == "--theme") o.Theme = v;
+                else if (k == "--lang") o.Lang = v;
                 else if (k == "--wait") int.TryParse(v, out o.Wait);
                 else i--;
             }
@@ -60,7 +61,7 @@ namespace IsaacModManager
 
     static class Program
     {
-        const string AppName = "以撒模組管理器";
+        static string AppName { get { return L.T("以撒模組管理器"); } }
 
         [STAThread]
         static void Main(string[] args)
@@ -75,6 +76,7 @@ namespace IsaacModManager
             try { File.Delete(Path.Combine(dir, "ModManager.old.exe")); } catch { }
 
             // 只開一個視窗：開第二次時把原本的叫到前面，免得兩個視窗互相蓋掉對方存的東西
+            bool restart = false;
             string id = "IsaacModManager-" + (opt.ApplyPreset != null || opt.Snapshot != null ? "tmp" + System.Diagnostics.Process.GetCurrentProcess().Id : "") + dir.ToLowerInvariant().Aggregate(17u, (h, c) => unchecked(h * 31 + c));
             bool mine;
             using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, id, out mine))
@@ -83,13 +85,22 @@ namespace IsaacModManager
 
                 Store st;
                 bool window = opt.ApplyPreset == null && opt.Snapshot == null;
+                string lang = L.Known(opt.Lang) ? opt.Lang : Store.PeekLang(dir), picked = null;
+                L.Set(lang ?? L.FromSystem());
+                if (window && lang == null)
+                {
+                    Theme.Set(opt.Theme != "light");
+                    picked = Dlg.PickLang(L.Code);
+                    if (picked != null) { L.Set(picked); Dlg.Font = null; } // 字型跟著語言換
+                }
                 try { st = new Store(dir, opt.ModsDir, window ? AskGame : (Func<string>)null, window); }
                 catch (OperationCanceledException) { return; }
                 catch (Exception ex)
                 {
-                    Show(opt, "讀取模組失敗：\n\n" + ex.Message, MessageBoxIcon.Error);
+                    Show(opt, L.F("讀取模組失敗：\n\n{0}", ex.Message), MessageBoxIcon.Error);
                     return;
                 }
+                if (picked != null) st.Settings.Lang = picked; // 主視窗一開就會存檔
                 if (opt.ApplyPreset != null) { ApplyPresetCli(st, opt); return; }
 
                 bool showing = false;
@@ -98,7 +109,7 @@ namespace IsaacModManager
                     st.Log("error.log", e.Exception + "\r\n");
                     if (showing || opt.Snapshot != null) return; // 同一時間只跳一個錯誤視窗，避免關不掉
                     showing = true;
-                    Show(opt, "出錯了（詳細內容記在 ModManager\\error.log）：\n\n" + e.Exception.Message, MessageBoxIcon.Error);
+                    Show(opt, L.F("出錯了（詳細內容記在 ModManager\\error.log）：\n\n{0}", e.Exception.Message), MessageBoxIcon.Error);
                     showing = false;
                 };
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => st.Log("error.log", e.ExceptionObject + "\r\n");
@@ -110,7 +121,10 @@ namespace IsaacModManager
                 }, null, -1, false);
                 Application.Run(form);
                 reg.Unregister(null);
+                restart = form.Restart;
             }
+            // 要等上面的「只開一個視窗」放開之後才能再開
+            if (restart) System.Diagnostics.Process.Start(Application.ExecutablePath, string.Join(" ", args.Where((a, i) => a != "--lang" && (i == 0 || args[i - 1] != "--lang")).Select(Options.Quote)));
         }
 
         // 自動找不到遊戲時才會出現
@@ -118,14 +132,14 @@ namespace IsaacModManager
         {
             Dlg.Init();
             Theme.Set(true);
-            string text = "找不到以撒裝在哪裡。\n管理器旁邊和 Steam 的遊戲庫都找過了。\n\n請選擇遊戲資料夾，就是裡面有 " + Locate.GameExe + " 的那個。";
-            while (Dlg.Choose(null, text, "選擇資料夾…", "結束") == 0)
-                using (var d = new FolderBrowserDialog { Description = "選擇以撒的遊戲資料夾（裡面有 " + Locate.GameExe + "）", ShowNewFolderButton = false })
+            string text = L.F("找不到以撒裝在哪裡。\n管理器旁邊和 Steam 的遊戲庫都找過了。\n\n請選擇遊戲資料夾，就是裡面有 {0} 的那個。", Locate.GameExe);
+            while (Dlg.Choose(null, text, L.T("選擇資料夾…"), L.T("結束")) == 0)
+                using (var d = new FolderBrowserDialog { Description = L.F("選擇以撒的遊戲資料夾（裡面有 {0}）", Locate.GameExe), ShowNewFolderButton = false })
                 {
                     if (d.ShowDialog() != DialogResult.OK) continue;
                     string g = Locate.FromPick(d.SelectedPath);
                     if (g != null) return g;
-                    text = "這裡沒有 " + Locate.GameExe + "：\n" + d.SelectedPath + "\n\n在 Steam 的以撒上按右鍵 → 管理 → 瀏覽本機檔案，打開的就是遊戲資料夾。";
+                    text = L.F("這裡沒有 {0}：\n{1}\n\n在 Steam 的以撒上按右鍵 → 管理 → 瀏覽本機檔案，打開的就是遊戲資料夾。", Locate.GameExe, d.SelectedPath);
                 }
             return null;
         }
@@ -141,20 +155,20 @@ namespace IsaacModManager
         {
             string msg;
             var p = st.FindPreset(opt.ApplyPreset);
-            if (p == null) msg = "找不到組合「" + opt.ApplyPreset + "」，可能被改名或刪掉了。";
+            if (p == null) msg = L.F("找不到組合「{0}」，可能被改名或刪掉了。", opt.ApplyPreset);
             else
             {
                 string name = p.Name;
                 int missing = st.LoadPresetInto(p), done;
                 var errs = st.Apply(out done);
-                msg = (errs.Count == 0 ? "已切換成「" : "沒有完全切換成「") + name + "」：現在開啟 " + st.Mods.Count(m => m.OnDisk) + " 個模組（這次改了 " + done + " 個）。";
-                if (missing > 0) msg += "\n組合裡有 " + missing + " 個模組已經不在 mods 資料夾。";
+                msg = L.F(errs.Count == 0 ? "已切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。" : "沒有完全切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。", L.T(name), st.Mods.Count(m => m.OnDisk), done);
+                if (missing > 0) msg += L.F("\n組合裡有 {0} 個模組已經不在 mods 資料夾。", missing);
                 int prob = st.Mods.Count(st.HasProblem);
-                if (prob > 0) msg += "\n注意：有 " + prob + " 個模組的前置有問題，打開管理器看「前置有問題」。";
+                if (prob > 0) msg += L.F("\n注意：有 {0} 個模組的前置有問題，打開管理器看「前置有問題」。", prob);
                 int rgon = st.Mods.Count(m => m.Want && st.LacksRgon(m));
-                if (rgon > 0) msg += "\n注意：有 " + rgon + " 個模組需要懺悔龍（REPENTOGON），但遊戲還沒安裝它。";
-                if (errs.Count > 0) msg += "\n有 " + errs.Count + " 個沒改成功：\n" + string.Join("\n", errs.Take(12));
-                if (Store.GameRunning()) msg += "\n\n遊戲正開著，要整個關掉再開才會生效。";
+                if (rgon > 0) msg += L.F("\n注意：有 {0} 個模組需要懺悔龍（REPENTOGON），但遊戲還沒安裝它。", rgon);
+                if (errs.Count > 0) msg += L.F("\n有 {0} 個沒改成功：\n{1}", errs.Count, string.Join("\n", errs.Take(12)));
+                if (Store.GameRunning()) msg += L.T("\n\n遊戲正開著，要整個關掉再開才會生效。");
             }
             Show(opt, msg, MessageBoxIcon.Information);
         }

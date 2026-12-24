@@ -1,9 +1,9 @@
 # 以撒模組管理器 Isaac Mod Manager
 
-《The Binding of Isaac: Repentance / Repentance+》的模組管理器，Windows 用，介面是繁體中文。
+《The Binding of Isaac: Repentance / Repentance+》的模組管理器，Windows 用，介面有繁體中文、簡體中文和英文。
 模組很多、常常要換一組來玩的人，可以用它存組合、一鍵切換。
 
-*A Windows mod manager for The Binding of Isaac: Repentance(+): presets, folders, dependency checks, sorting and an in-app editor for mod settings. The interface is in Traditional Chinese only.*
+[English](#english)｜[简体中文](#简体中文)
 
 ![深色主題](docs/dark.png)
 
@@ -21,6 +21,7 @@
 - **模組設定**：不用進遊戲就能改模組的設定，有名稱、說明和開關。每次儲存前自動備份，遊戲開著時不能儲存。哪些模組能用，看下面的[模組設定](#模組設定)。
 - **開始遊戲**：有裝 [REPENTOGON](https://repentogon.com/)（懺悔龍）啟動器的話，會自動按下它的「Launch game」。找不到啟動器時可以自己指定位置。
 - **自動偵測**：自動找到遊戲（包含裝在其他硬碟的），遊戲搬家後會重新找。管理器開著時，模組新增、消失、更新、資料夾改名都會自己更新清單。
+- **三種語言**：第一次啟動時選繁體中文、简体中文或 English，之後可以在「工具」→「語言」更換。
 - **檢查新版**：大約每天問一次 GitHub 有沒有新版管理器，有才提醒，不會自己下載或替換檔案。可以在「工具」關掉。
 - 自訂名稱與備註、搜尋、復原上次套用、深色與淺色主題。
 
@@ -49,6 +50,8 @@
 2. 內附的中文說明，寫在 `src/guide-zh.txt`，例如 Co-op Enhanced、MinimapAPI、Fiend Folio、Enhanced Boss Bars。
 3. 你有裝的漢化模組。
 4. 都沒有的話，顯示作者寫的原文，多半是英文。
+
+簡體介面會把這些中文轉成簡體。英文介面優先用作者寫的英文，缺的用 `src/guide-en.txt` 補。
 
 **不是每個模組都能用。** 作者的寫法太特別時會讀不到，或只讀到一部分，沒列出來的請在遊戲裡調整。按「進階」可以看存檔的原始內容。
 
@@ -105,11 +108,15 @@ C# 5、WinForms，沒有外部套件。
 | `HintList.cs` | 模組設定的清單畫面 |
 | `Guide.cs` | 從模組的程式碼讀出設定的名稱和說明 |
 | `Companions.cs` | 借用漢化模組寫的中文 |
-| `guide-zh.txt` | 內附的中文說明 |
+| `guide-zh.txt`、`guide-en.txt` | 內附的設定說明（中文、英文） |
+| `Lang.cs` | 介面語言、簡繁轉換 |
+| `lang-en.txt`、`lang-zh-CN.txt` | 介面的英文和簡體翻譯，兩行一組：原文、譯文 |
 | `Ui.cs` | 主題和共用元件 |
 | `Program.cs` | 進入點、命令列參數 |
 
 程式是用 [Claude Code](https://claude.com/claude-code) 協助寫成的。
+
+翻譯有錯或想改得更好，歡迎開 issue 或直接改 `lang-*.txt`。
 
 ## 作者與授權
 
@@ -120,3 +127,41 @@ C# 5、WinForms，沒有外部套件。
 ## 聲明
 
 這是玩家自製的非官方工具，和遊戲開發商、Steam、REPENTOGON 團隊、各模組的作者都沒有關係。
+
+---
+
+## English
+
+A mod manager for The Binding of Isaac: Repentance / Repentance+ on Windows 10 and 11.
+
+- **Presets**: save the mods you have on now, switch back with one click, or from a desktop shortcut.
+- **Folders, sorting, search**: drag mods into folders, or sort them by their Workshop tags.
+- **Requirement checks**: shows which required mods are turned off or not subscribed. Works with or without REPENTOGON.
+- **Mod settings**: change settings without starting the game, for mods that use Mod Config Menu, Dead Sea Scrolls or REPENTOGON's ImGui menu. Not every mod can be read.
+- **Change summary, undo, automatic backups, light and dark themes.**
+
+**Install**: download `ModManager.exe` from [Releases](https://github.com/player5566/isaac-mod-manager/releases/latest), put it in a folder of its own (not inside `mods`) and open it. Choose English at the first start. You can change it later under Tools > Language.
+
+- Close the game completely and start it again after changing mods.
+- The program isn't digitally signed, so Windows may show a warning the first time. You can also build it yourself with `src\build.bat`.
+- It connects to Steam (tags, thumbnails, requirements) and GitHub (version number, about once a day). Your mod list and settings are never sent. Start it with `--offline` to turn this off.
+
+This is an unofficial fan-made tool.
+
+## 简体中文
+
+《以撒的结合：忏悔 / 忏悔+》的模组管理器，支持 Windows 10 和 11。
+
+- **组合**：把现在开着的模组存成一组，之后一键切换，也可以创建桌面快捷方式。
+- **文件夹、排序、搜索**：拖动分类，或按创意工坊标签自动分类。
+- **前置检查**：标出哪些前置没开、没订阅。有没有装忏悔龙（REPENTOGON）都能用。
+- **模组设置**：不进游戏就能改设置，支持 Mod Config Menu、Dead Sea Scrolls 和忏悔龙的 ImGui 菜单。不是每个模组都读得到。
+- **变动摘要、撤销、自动备份、深色与浅色主题。**
+
+**安装**：到 [Releases](https://github.com/player5566/isaac-mod-manager/releases/latest) 下载 `ModManager.exe`，放进单独的文件夹（不要放进 `mods`），双击打开。第一次启动时选简体中文，之后可以在“工具”→“语言”更换。
+
+- 改完模组要整个重开游戏才会生效。
+- 程序没有数字签名，第一次打开时 Windows 可能会弹出警告，也可以用 `src\build.bat` 自己编译。
+- 会连接 Steam（标签、缩略图、前置）和 GitHub（版本号，大约每天一次），不会发送你的模组列表或设置。加上 `--offline` 参数启动就不会自己联网。
+
+这是玩家自制的非官方工具。

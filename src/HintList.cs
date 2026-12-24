@@ -78,7 +78,7 @@ namespace IsaacModManager
         {
             string s = h.Help ?? "";
             if (IsNum(h) && h.Options == null && h.Special == null && h.Min != null && h.Max != null)
-                s += (s == "" ? "" : "\n") + "範圍：" + Str(h.Min.Value) + " 到 " + Str(h.Max.Value);
+                s += L.F("{0}範圍：{1} 到 {2}", s == "" ? "" : "\n", Str(h.Min.Value), Str(h.Max.Value));
             return s;
         }
 
@@ -113,7 +113,7 @@ namespace IsaacModManager
             if (ClientSize.Width != w) { laidOut = -1; Arrange(); } // 捲軸出現會變窄
         }
 
-        public static string GroupName(string g) { return string.IsNullOrEmpty(g) ? "其他" : g; }
+        public static string GroupName(string g) { return string.IsNullOrEmpty(g) ? L.T("其他") : g; }
 
         protected override void OnClientSizeChanged(EventArgs e) { base.OnClientSizeChanged(e); if (editing != null && !EndEdit()) CancelEdit(); Arrange(); Invalidate(); }
         protected override void OnScroll(ScrollEventArgs e) { base.OnScroll(e); Invalidate(); }
@@ -150,7 +150,7 @@ namespace IsaacModManager
         {
             string v = Raw(h);
             int k = KindOf(h);
-            if (k == 0) return h.Node.Bool ? "開" : "關";
+            if (k == 0) return h.Node.Bool ? L.T("開") : L.T("關");
             if (k == 4) return KeyName(v);
             if (k == 1) foreach (var o in OptionsOf(h)) if (Same(o.Key, v)) return o.Value;
             return v;
@@ -235,7 +235,7 @@ namespace IsaacModManager
                 using (var pen = new Pen(Theme.Sub, Math.Max(1.5f, Px(1.5)))) g.DrawLines(pen, new[] { new PointF(cx - d, cy - d / 2), new PointF(cx, cy + d / 2), new PointF(cx + d, cy - d / 2) });
             }
             else if (editing != r.H)
-                TextRenderer.DrawText(g, capturing == r.H ? "按一個鍵…（Esc 取消）" : text == "" ? "（空白）" : text, fN, new Rectangle(c.X + Px(8), c.Y, c.Width - Px(16), c.Height), capturing == r.H ? Theme.Accent : text == "" ? Theme.Sub : Theme.Text, Mid);
+                TextRenderer.DrawText(g, capturing == r.H ? L.T("按一個鍵…（Esc 取消）") : text == "" ? L.T("（空白）") : text, fN, new Rectangle(c.X + Px(8), c.Y, c.Width - Px(16), c.Height), capturing == r.H ? Theme.Accent : text == "" ? Theme.Sub : Theme.Text, Mid);
             g.SmoothingMode = SmoothingMode.Default;
         }
 
@@ -298,9 +298,9 @@ namespace IsaacModManager
         {
             var h = r.H;
             var m = new ContextMenuStrip { Font = fN };
-            m.Items.Add(new ToolStripMenuItem("改回打開視窗時的值", null, (s, e) => OnUndo(h)) { Enabled = IsChanged(h.Node) });
-            if (KindOf(h) == 4) m.Items.Add(new ToolStripMenuItem("不設定按鍵", null, (s, e) => OnEdit(h, "-1")));
-            m.Items.Add(new ToolStripMenuItem("在「進階」裡找到它", null, (s, e) => OnReveal(h)));
+            m.Items.Add(new ToolStripMenuItem(L.T("改回打開視窗時的值"), null, (s, e) => OnUndo(h)) { Enabled = IsChanged(h.Node) });
+            if (KindOf(h) == 4) m.Items.Add(new ToolStripMenuItem(L.T("不設定按鍵"), null, (s, e) => OnEdit(h, "-1")));
+            m.Items.Add(new ToolStripMenuItem(L.T("在「進階」裡找到它"), null, (s, e) => OnReveal(h)));
             Popup(m, at);
         }
 
@@ -376,11 +376,11 @@ namespace IsaacModManager
             {
                 string t = Json.FixNumber(v), was = Raw(h);
                 double d;
-                if (t == null || !double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) { OnError("「" + h.Label + "」要填數字。"); return false; }
-                if (!Same(t, was) && h.Whole && d % 1 != 0) { OnError("「" + h.Label + "」要填整數。"); return false; }
+                if (t == null || !double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) { OnError(L.F("「{0}」要填數字。", h.Label)); return false; }
+                if (!Same(t, was) && h.Whole && d % 1 != 0) { OnError(L.F("「{0}」要填整數。", h.Label)); return false; }
                 if (!Same(t, was) && (h.Min != null && d < h.Min || h.Max != null && d > h.Max))
                 {
-                    OnError("「" + h.Label + "」要在 " + (h.Min != null ? Str(h.Min.Value) + " 以上" : "") + (h.Max != null ? (h.Min != null ? "、" : "") + Str(h.Max.Value) + " 以下" : "") + "。");
+                    OnError(L.F("「{0}」要在 {1}{2}。", h.Label, h.Min != null ? L.F("{0} 以上", Str(h.Min.Value)) : "", h.Max != null ? L.F("{0}{1} 以下", h.Min != null ? L.T("、") : "", Str(h.Max.Value)) : ""));
                     return false;
                 }
                 v = Same(t, was) ? was : t;
@@ -439,7 +439,7 @@ namespace IsaacModManager
             if ((k & Keys.KeyCode) == Keys.Escape) return true;
             long l = msg.LParam.ToInt64();
             int code = KeyCode(k & Keys.KeyCode, (l >> 24 & 1) != 0, (int)(l >> 16 & 0xFF));
-            if (code < 0) OnError("遊戲不支援這個按鍵，換一個試試。");
+            if (code < 0) OnError(L.T("遊戲不支援這個按鍵，換一個試試。"));
             else OnEdit(h, code.ToString(CultureInfo.InvariantCulture));
             return true;
         }
@@ -450,7 +450,7 @@ namespace IsaacModManager
         {
             "-1=不設定", "0=十字鍵 左", "1=十字鍵 右", "2=十字鍵 上", "3=十字鍵 下", "4=A（PS：✕）", "5=B（PS：○）", "6=X（PS：□）", "7=Y（PS：△）",
             "8=LB（L1）", "9=LT（L2）", "10=按下左搖桿", "11=RB（R1）", "12=RT（R2）", "13=按下右搖桿", "14=返回（Select）", "15=開始（Start）"
-        }.Select(s => new KeyValuePair<string, string>(s.Substring(0, s.IndexOf('=')), s.Substring(s.IndexOf('=') + 1))).ToList();
+        }.Select(s => new KeyValuePair<string, string>(s.Substring(0, s.IndexOf('=')), L.T(s.Substring(s.IndexOf('=') + 1)))).ToList();
 
         static readonly Dictionary<int, string> names = new Dictionary<int, string>
         {
@@ -467,11 +467,11 @@ namespace IsaacModManager
             if (!double.TryParse(num, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) return num;
             int c = (int)d;
             string s;
-            if (names.TryGetValue(c, out s)) return s;
+            if (names.TryGetValue(c, out s)) return L.T(s);
             if (c >= 48 && c <= 57 || c >= 65 && c <= 90) return ((char)c).ToString();
             if (c >= 290 && c <= 314) return "F" + (c - 289);
-            if (c >= 320 && c <= 329) return "數字鍵 " + (c - 320);
-            return "按鍵 " + num;
+            if (c >= 320 && c <= 329) return L.F("數字鍵 {0}", c - 320);
+            return L.F("按鍵 {0}", num);
         }
 
         public static int KeyCode(Keys k, bool extended, int scan)

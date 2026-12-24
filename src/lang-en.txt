@@ -1,0 +1,1387 @@
+# English. Each text takes two lines: original, translation. {0|one|many} = singular or plural.
+
+以撒模組管理器
+Isaac Mod Manager
+
+上次開啟之後有 {0} 個模組是新加入或更新過的，左邊「最近更新」可以看。
+{0} {0|mod was|mods were} added or updated since last time. See "Recently updated" on the left.
+
+遊戲正在開著：改完要整個關掉再開才會生效。
+The game is running. Close it completely and start it again for changes to take effect.
+
+點開關選好模組，再按「套用變更」（Ctrl+S）。把模組拖到左邊就能分類。
+Flip the switches, then press "Apply changes" (Ctrl+S). Drag mods to the left to sort them into folders.
+
+切換成這個組合
+Switch to this preset
+
+存成新組合…
+Save as new preset…
+
+組合管理
+Presets
+
+工具
+Tools
+
+▶  開始遊戲
+▶  Start game
+
+右鍵：新增資料夾、自動分類
+Right-click: new folder, auto-sort
+
+搜尋名稱、備註…  (Ctrl+F)
+Search names, notes…  (Ctrl+F)
+
+全部
+All
+
+開啟
+On
+
+關閉
+Off
+
+未套用
+Unsaved
+
+這一頁
+This page
+
+全部勾選
+Turn all on
+
+全部取消
+Turn all off
+
+模組
+Mod
+
+狀態
+Status
+
+前置
+Requires
+
+資料夾
+Folder
+
+上次更新
+Last updated
+
+⚙ 模組設定…
+⚙ Mod settings…
+
+開啟缺的前置
+Turn on requirements
+
+去訂閱缺的前置
+Get missing requirements
+
+安裝懺悔龍…
+Install REPENTOGON…
+
+工作坊
+Workshop
+
+名稱／備註…
+Name / notes…
+
+可選前置…
+Optional requirements…
+
+復原上次套用
+Undo last apply
+
+放棄變更
+Discard changes
+
+已放棄未套用的變更。
+Discarded the changes that weren't applied.
+
+套用變更
+Apply changes
+
+已複製{0}。
+Copied: {0}
+
+剪貼簿正被別的程式佔用，再試一次。
+Another program is using the clipboard. Please try again.
+
+「{0}」
+"{0}"
+
+ {0} 個模組的名稱
+the names of {0} mods
+
+複製
+Copy
+
+複製選取的字
+Copy selected text
+
+全部複製
+Copy all
+
+選取的字
+the selected text
+
+文字
+Text
+
+淺色模式
+Light mode
+
+深色模式
+Dark mode
+
+設定存檔失敗：{0}
+Couldn't save the settings: {0}
+
+組合存檔失敗：{0}
+Couldn't save the presets: {0}
+
+本機
+Local
+
+★ 新加入
+★ New
+
+★ 已更新
+★ Updated
+
+→ 將開啟
+→ Turning on
+
+→ 將關閉
+→ Turning off
+
+✖ 開了兩份
+✖ Two copies on
+
+還沒查
+Not checked
+
+需要 {0} 個
+Needs {0}
+
+✖ 需要懺悔龍
+✖ RGON
+
+✖ 沒訂閱 {0} 個
+✖ {0} not subscribed
+
+⚠ 沒開 {0} 個
+⚠ {0} turned off
+
+✓ 都有
+✓ All set
+
+排序：{0}
+Sort: {0}
+
+加入時間
+Date added
+
+自訂順序：直接上下拖曳模組就能排，或選好後按 Alt+↑、Alt+↓。
+Custom order: drag mods up and down, or select them and press Alt+↑ / Alt+↓.
+
+（自己拖曳）
+ (drag to arrange)
+
+用現在的排列重設自訂順序…
+Reset custom order to the current list…
+
+要用現在看到的排列蓋掉你原本排好的自訂順序嗎？
+Replace your custom order with the order you see now?
+
+蓋掉
+Replace
+
+舊的在前
+Oldest first
+
+順序反過來
+Reverse order
+
+要調整順序，先把「排序」改成「自訂順序」。
+To change the order, set "Sort" to "Custom order" first.
+
+想自己排順序的話，先把「排序」改成「自訂順序」。拖到左邊的資料夾則是分類。
+To arrange mods yourself, set "Sort" to "Custom order" first. Dropping them on a folder sorts them into it.
+
+開啟 {0} / {1}{2}
+On {0} / {1}{2}
+
+　未套用 {0}
+   Unsaved {0}
+
+套用 {0} 個變更
+Apply {0} {0|change|changes}
+
+選一個組合
+Choose a preset
+
+還沒有組合
+No presets yet
+
+先不裝，照樣勾選
+Turn on anyway
+
+沒有勾選。裝好懺悔龍之後再開就可以了。
+Nothing was turned on. You can turn it on after installing REPENTOGON.
+
+{0} 個模組
+{0} mods
+
+已勾選
+Turned on 
+
+已取消
+Turned off 
+
+，一併開啟前置：{0}
+, plus its requirements: {0}
+
+注意：{0}同時開了兩份（{1}），只留一份比較安全。
+Careful: two copies of {0} are on ({1}). It's safer to keep just one.
+
+注意：{0} 需要{1}，關掉可能會出錯。
+Careful: turning off {1} may cause errors. Still needed by: {0}
+
+裝好之後：\n・管理器不用重開，會自己發現\n・遊戲如果開著，要整個關掉，再按「開始遊戲」\n・電腦不用重開
+After installing:\n・This manager notices by itself, no need to reopen it\n・If the game is running, close it completely, then press "Start game"\n・No need to restart your PC
+
+已打開懺悔龍的安裝說明。裝好後管理器會自己發現，不用重開。
+Opened the REPENTOGON install guide. This manager will notice once it's installed.
+
+打不開網頁：{0}　網址：{1}
+Couldn't open the page: {0}   Address: {1}
+
+這些模組：\n{0}\n\n
+\n{0}\n
+
+{0}需要懺悔龍（REPENTOGON），但遊戲還沒安裝它，直接玩可能會出錯。\n懺悔龍要用它自己的啟動器安裝，只訂閱工作坊沒有用。\n\n{1}
+Needs REPENTOGON: {0}\nThe game doesn't have REPENTOGON installed yet, so playing now may cause errors.\nIt has to be installed with its own launcher. Subscribing on the Workshop is not enough.\n\n{1}
+
+打開官網安裝說明
+Open the install guide
+
+取消
+Cancel
+
+發現懺悔龍裝好了。{0}
+REPENTOGON is now installed. {0}
+
+遊戲正開著，要整個關掉，再按「開始遊戲」才會有懺悔龍。
+The game is running. Close it completely, then press "Start game" to play with REPENTOGON.
+
+管理器不用重開，直接按「開始遊戲」就可以了。
+No need to reopen this manager. Just press "Start game".
+
+、
+, 
+
+ 等 {0} 個
+ and more ({0} in total)
+
+全部模組
+All mods
+
+最近更新
+Recently updated
+
+前置有問題
+Missing requirements
+
+本機（自己做的）
+Local mods
+
+未分類
+Not in a folder
+
+新增資料夾…
+New folder…
+
+重新命名…
+Rename…
+
+刪除資料夾
+Delete folder
+
+往上移
+Move up
+
+往下移
+Move down
+
+這裡全部開啟
+Turn everything here on
+
+這裡全部關閉
+Turn everything here off
+
+全部標成看過了
+Mark all as seen
+
+依工作坊標籤自動分類未分類的模組…
+Auto-sort mods that aren't in a folder…
+
+新增資料夾
+New folder
+
+資料夾名稱：
+Folder name:
+
+已經有「{0}」這個資料夾了。
+There is already a folder named "{0}".
+
+已新增資料夾「{0}」。把模組拖進去，或在模組上按右鍵 →「移到資料夾」。
+Added the folder "{0}". Drag mods into it, or right-click a mod → "Move to folder".
+
+重新命名資料夾
+Rename folder
+
+新的名稱：
+New name:
+
+刪除資料夾「{0}」？\n裡面的模組會回到「未分類」，模組本身不會被刪除。
+Delete the folder "{0}"?\nThe mods inside go back to "Not in a folder". The mods themselves are not deleted.
+
+已把 {0} 個模組移到「{1}」。
+Moved {0} {0|mod|mods} to "{1}".
+
+沒有未分類的模組。
+Every mod is already in a folder.
+
+要把 {0} 個「未分類」的模組依工作坊標籤自動分到資料夾嗎？\n已經分好的模組不會被動到，之後也可以再拖動調整。
+Sort {0} {0|mod|mods} into folders by their Workshop tags?\nMods already in a folder stay where they are, and you can still move things around afterwards.
+
+自動分類
+Auto-sort
+
+正在向 Steam 讀取分類標籤…
+Getting tags from Steam…
+
+已分類：{0}
+Sorted: {0}
+
+這 {0} 個
+ these {0}
+
+開啟{0}
+Turn on{0}
+
+關閉{0}
+Turn off{0}
+
+移到資料夾
+Move to folder
+
+新資料夾…
+New folder…
+
+複製這 {0} 個的名稱（Ctrl+C）
+Copy these {0} names (Ctrl+C)
+
+複製名稱（Ctrl+C）
+Copy name (Ctrl+C)
+
+調整順序
+Change order
+
+移到最上面
+Move to top
+
+往上移（Alt+↑）
+Move up (Alt+↑)
+
+往下移（Alt+↓）
+Move down (Alt+↓)
+
+移到最下面
+Move to bottom
+
+重新檢查前置（連線 Steam）
+Check requirements again (uses Steam)
+
+標成看過了
+Mark as seen
+
+⚙「{0}」的設定…
+⚙ Settings of "{0}"…
+
+自訂名稱／備註…
+Custom name / notes…
+
+開啟模組資料夾
+Open mod folder
+
+開啟工作坊頁面
+Open Workshop page
+
+自訂名稱／備註
+Custom name / notes
+
+顯示名稱（留空 = 用原本的「{0}」）：
+Display name (leave empty to use "{0}"):
+
+備註：
+Notes:
+
+原名：{0}
+Original name: {0}
+
+工作坊模組
+Workshop mod
+
+本機模組
+Local mod
+
+　版本 {0}
+   Version {0}
+
+資料夾：{0}
+Folder: {0}
+
+備註
+Notes
+
+★ 新加入的模組\n
+★ New mod\n
+
+★ 最近更新過（{0}）
+★ Recently updated ({0})
+
+如果你改過它的檔案，這次更新可能已經蓋掉了。\n
+If you edited its files, this update may have overwritten them.\n
+
+✗ 同一個模組開了兩份：{0}\n　建議只留一份。\n
+✗ Two copies of this mod are on: {0}\n   Keep just one.\n
+
+前置模組
+Requirements
+
+還沒檢查，連上 Steam 後會自動查。
+Not checked yet. This happens automatically once Steam can be reached.
+
+工作坊上查不到這個模組。
+This mod can't be found on the Workshop.
+
+不需要其他模組。
+Doesn't need any other mods.
+
+可選，
+optional, 
+
+✓ {0}（{1}已開啟）
+✓ {0} ({1}on)
+
+✓ REPENTOGON 懺悔龍（{0}遊戲已安裝）
+✓ REPENTOGON ({0}installed)
+
+○ {0}（可選，{1}）
+○ {0} (optional, {1})
+
+沒開
+turned off
+
+遊戲還沒安裝
+not installed
+
+沒訂閱
+not subscribed
+
+⚠ {0}（有安裝但沒開）
+⚠ {0} (installed but turned off)
+
+（遊戲還沒安裝）
+ (not installed)
+
+（沒訂閱）
+ (not subscribed)
+
+\n需要它的模組（{0}）
+\nNeeded by ({0})
+
+\n說明
+\nDescription
+
+已勾選前置：{0}。記得按「套用變更」。
+Turned on: {0}. Remember to press "Apply changes".
+
+訂閱完、等 Steam 下載好，切回這個視窗就會自動出現。
+After subscribing, wait for Steam to finish downloading and come back here. It will show up by itself.
+
+可選前置 — {0}
+Optional requirements — {0}
+
+勾起來的前置會當成「可選」：照樣顯示，\n但沒開也不會警告，也不會被自動開啟。
+Ticked requirements count as optional: they are still listed,\nbut you won't be warned and they won't be turned on for you.
+
+確定
+OK
+
+已把 {0} 個前置標成可選。
+Marked {0} {0|requirement|requirements} as optional.
+
+已取消可選標記。
+Removed the optional marks.
+
+「{0}」的設定…
+Settings of "{0}"…
+
+「{0}」沒有設定存檔。\n可能這個模組沒有設定，或是還沒在遊戲裡開過。
+"{0}" has no saved settings.\nIt may not have any, or it hasn't been run in the game yet.
+
+\n　
+\n   
+
+{0}　（{1} 個）
+{0}   ({1})
+
+現在就是「{0}」。
+"{0}" is what you have now.
+
+選了「{0}」：{1}。按「切換成這個組合」就會套用。
+Selected "{0}": {1}. Press "Switch to this preset" to apply it.
+
+還沒有組合。先選好模組，再按「存成新組合…」
+No presets yet. Choose your mods, then press "Save as new preset…"
+
+會開啟 {0} 個、關閉 {1} 個
+turns {0} on and {1} off
+
+只載入勾選，先不套用
+Load the switches only, don't apply yet
+
+用目前勾選覆蓋這個組合
+Overwrite this preset with the current switches
+
+刪除這個組合
+Delete this preset
+
+建立桌面捷徑（點兩下就切換成這個組合）
+Create a desktop shortcut (double-click to switch)
+
+（其中 {0} 個模組已經不在 mods 資料夾）
+ ({0} of its mods {0|is|are} no longer in the mods folder)
+
+已載入「{0}」{1}，按「套用變更」才會真的改。
+Loaded "{0}"{1}. Press "Apply changes" to make it happen.
+
+現在的狀態已經跟「{0}」一樣了。{1}
+Your mods already match "{0}".{1}
+
+已切換成「{0}」。{1}{2}
+Switched to "{0}".{1} {2}
+
+沒有切換。
+Nothing was switched.
+
+存成新組合
+Save as new preset
+
+幫這個組合取個名字（會存目前勾選的 {0} 個模組）：
+Name this preset (saves the {0} {0|mod|mods} turned on now):
+
+這個名字是自動備份在用的，換一個吧。
+That name is used by the automatic backup. Please choose another.
+
+已經有叫「{0}」的組合了，要覆蓋嗎？
+There is already a preset named "{0}". Overwrite it?
+
+覆蓋
+Overwrite
+
+已存好組合「{0}」（{1} 個模組）。
+Saved the preset "{0}" ({1} {1|mod|mods}).
+
+要用目前勾選的 {0} 個模組覆蓋「{1}」嗎？
+Overwrite "{1}" with the {0} {0|mod|mods} turned on now?
+
+重新命名組合
+Rename preset
+
+新的名字：
+New name:
+
+已經有叫「{0}」的組合了。
+There is already a preset named "{0}".
+
+已改名成「{0}」。
+Renamed to "{0}".
+
+確定要刪除組合「{0}」嗎？\n只刪組合，不會動到模組。{1}
+Delete the preset "{0}"?\nOnly the preset is deleted. Your mods are not touched.{1}
+
+桌面上它的捷徑也會一起移除。
+ Its desktop shortcut is removed too.
+
+刪除組合
+Delete preset
+
+已刪除組合。
+Preset deleted.
+
+以撒組合 - {0}.lnk
+Isaac preset - {0}.lnk
+
+切換成以撒模組組合
+Switch to an Isaac mod preset
+
+桌面多了「{0}」，點兩下就會直接切換成這個組合。
+"{0}" is now on your desktop. Double-click it to switch to this preset.
+
+建立捷徑失敗：{0}
+Couldn't create the shortcut: {0}
+
+照樣套用
+Apply anyway
+
+・{0} 需要「{1}」
+・{0} needs "{1}"
+
+這些模組需要的前置沒開：\n\n{0}
+These requirements are turned off:\n\n{0}
+
+一併開啟再套用
+Turn them on and apply
+
+這些模組需要的前置你沒有訂閱，開了可能會出錯：\n\n{0}\n\n（選那個模組，再按右邊的「去訂閱缺的前置」）
+You aren't subscribed to these requirements, so errors are likely:\n\n{0}\n\n(Select the mod, then press "Get missing requirements" on the right.)
+
+還是要套用
+Apply anyway
+
+有 {0} 個沒改成功：\n\n{1}
+{0} {0|mod|mods} couldn't be changed:\n\n{1}
+
+已套用 {0} 個變更。{1}
+Applied {0} {0|change|changes}. {1}
+
+遊戲正開著，要整個關掉再開才會生效。
+The game is running. Close it completely and start it again for this to take effect.
+
+下次開遊戲就會生效。
+This takes effect the next time you start the game.
+
+\n…還有 {0} 個
+\n…and {0} more
+
+要回到上次套用之前的狀態嗎？\n{0}。\n（復原之後再按一次，就會變回現在這樣）
+Go back to how things were before the last apply?\nThis {0}.\n(Undo again to return to the current state.)
+
+復原
+Undo
+
+已復原。{0}
+Undone. {0}
+
+開模組時自動開啟它的前置
+Turn on requirements automatically
+
+啟動時顯示模組變動
+Show mod changes at startup
+
+自動檢查管理器新版
+Check for new manager versions
+
+語言
+Language
+
+檢查還沒查過的前置（{0} 個）
+Check requirements not checked yet ({0})
+
+全部模組重查一次前置…
+Check requirements of all mods again…
+
+把「最近更新」全部標成看過了
+Mark all "Recently updated" as seen
+
+重新讀取 mods 資料夾
+Reload the mods folder
+
+指定懺悔龍啟動器的位置…
+Set the REPENTOGON launcher location…
+
+開啟 mods 資料夾
+Open the mods folder
+
+開啟管理器資料夾
+Open the manager folder
+
+立刻檢查管理器新版（現在 {0}）
+Check for a new manager version now (this is {0})
+
+換語言要重開管理器，但還有 {0} 個變更沒套用。
+Changing the language reopens the manager, but {0} {0|change hasn't|changes haven't} been applied.
+
+套用後換語言
+Apply, then change language
+
+要把 {0} 個模組全部重查嗎？\nSteam 限制很嚴，大約查 20 個就會被擋幾分鐘，全部查完可能要半小時以上。\n只想更新一兩個的話，在模組上按右鍵 →「重新檢查前置」比較快。
+Check all {0} mods again?\nSteam is strict: after about 20 checks it blocks you for a few minutes, so this can take over half an hour.\nFor just one or two mods, right-click them → "Check requirements again" is faster.
+
+全部重查
+Check all again
+
+還有 {0} 個變更沒套用，重新讀取會放棄它們。
+{0} {0|change hasn't|changes haven't} been applied. Reloading discards {0|it|them}.
+
+放棄並重新讀取
+Discard and reload
+
+已重新讀取 mods 資料夾（{0} 個模組）。
+Reloaded the mods folder ({0} mods).
+
+模組沒有變動。\n沒有更新、新增或移除，現在一共 {0} 個。
+No mods changed.\nNothing was updated, added or removed. You have {0} mods.
+
+・{0}（{1} → {2}）
+・{0} ({1} → {2})
+
+更新 {0} 個、新增 {1} 個、移除 {2} 個模組。
+{0} updated, {1} added, {2} removed.
+
+更新
+Updated
+
+新增
+Added
+
+移除
+Removed
+
+看「最近更新」
+See "Recently updated"
+
+知道了
+OK
+
+懺悔龍裝好了。\n\n{0}
+REPENTOGON is now installed.\n\n{0}
+
+讀取 mods 資料夾時出錯：{0}
+Problem reading the mods folder: {0}
+
+遊戲搬家了，已改用新的位置：{0}
+The game was moved. Now using: {0}
+
+mods 資料夾有變動，已自動更新清單（現在 {0} 個模組）。{1}
+The mods folder changed, so the list was updated ({0} mods now). {1}
+
+有 {0} 個新加入或更新過，看左邊「最近更新」。
+{0} new or updated, see "Recently updated" on the left.
+
+還有 {0} 個變更沒套用，要直接關閉嗎？
+{0} {0|change hasn't|changes haven't} been applied. Close anyway?
+
+讀取模組失敗：\n\n{0}
+Couldn't load the mods:\n\n{0}
+
+出錯了（詳細內容記在 ModManager\error.log）：\n\n{0}
+Something went wrong (details are in ModManager\error.log):\n\n{0}
+
+找不到以撒裝在哪裡。\n管理器旁邊和 Steam 的遊戲庫都找過了。\n\n請選擇遊戲資料夾，就是裡面有 {0} 的那個。
+Couldn't find where Isaac is installed.\nLooked next to this manager and in your Steam libraries.\n\nPlease choose the game folder, the one that contains {0}.
+
+選擇資料夾…
+Choose folder…
+
+結束
+Quit
+
+選擇以撒的遊戲資料夾（裡面有 {0}）
+Choose the Isaac game folder (it contains {0})
+
+這裡沒有 {0}：\n{1}\n\n在 Steam 的以撒上按右鍵 → 管理 → 瀏覽本機檔案，打開的就是遊戲資料夾。
+{0} isn't in this folder:\n{1}\n\nIn Steam, right-click Isaac → Manage → Browse local files. The folder that opens is the game folder.
+
+找不到組合「{0}」，可能被改名或刪掉了。
+Couldn't find the preset "{0}". It may have been renamed or deleted.
+
+\n組合裡有 {0} 個模組已經不在 mods 資料夾。
+\n{0} {0|mod|mods} in this preset {0|is|are} no longer in the mods folder.
+
+\n注意：有 {0} 個模組的前置有問題，打開管理器看「前置有問題」。
+\nCareful: {0} {0|mod has|mods have} requirement problems. Open the manager and look at "Missing requirements".
+
+\n注意：有 {0} 個模組需要懺悔龍（REPENTOGON），但遊戲還沒安裝它。
+\nCareful: {0} {0|mod needs|mods need} REPENTOGON, but the game doesn't have it installed.
+
+\n有 {0} 個沒改成功：\n{1}
+\n{0} {0|mod|mods} couldn't be changed:\n{1}
+
+\n\n遊戲正開著，要整個關掉再開才會生效。
+\n\nThe game is running. Close it completely and start it again for this to take effect.
+
+已切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。
+Switched to "{0}": {1} mods are on ({2} changed this time).
+
+沒有完全切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。
+Didn't fully switch to "{0}": {1} mods are on ({2} changed this time).
+
+刪除
+Delete
+
+找不到以撒裝在哪裡。打開管理器，它會請你選遊戲資料夾。
+Couldn't find where Isaac is installed. Open the manager and it will ask you for the game folder.
+
+{0} 壞掉了，已改用上一次的備份。
+{0} was damaged, so the last backup is used instead.
+
+{0} 壞掉了，而且沒有能用的備份，所以從空的開始（壞掉的檔案留在 ModManager 資料夾）。
+{0} was damaged and there was no usable backup, so it starts empty (the damaged file is kept in the ModManager folder).
+
+{0} 被其他程式佔用，讀不到。請稍後再開一次。\n（{1}）
+{0} is being used by another program and can't be read. Please try again in a moment.\n({1})
+
+自動備份存不下來，所以沒有動任何模組：{0}
+Couldn't save the automatic backup, so no mods were changed: {0}
+
+{0}：{1}
+{0}: {1}
+
+REPENTOGON 懺悔龍
+REPENTOGON
+
+遊戲已經開著了。\n改過模組的話，要先把遊戲整個關掉再開。
+The game is already running.\nIf you changed mods, close it completely before starting it again.
+
+還有 {0} 個變更沒套用。
+{0} {0|change hasn't|changes haven't} been applied.
+
+套用後開始遊戲
+Apply and start
+
+不套用，直接開始
+Start without applying
+
+照樣開原版
+Start without REPENTOGON
+
+沒辦法開始遊戲：{0}
+Couldn't start the game: {0}
+
+正在請 Steam 開啟遊戲…
+Asking Steam to start the game…
+
+Steam 啟動選項指定的懺悔龍啟動器不見了：\n{0}
+The REPENTOGON launcher set in Steam's launch options is missing:\n{0}
+
+找不到懺悔龍啟動器（{0}）。
+Couldn't find the REPENTOGON launcher ({0}).
+
+{0}\n\n如果它在別的地方，可以自己指定位置。
+{0}\n\nIf it is somewhere else, you can set its location.
+
+指定位置…
+Set location…
+
+以後都直接從 Steam 開
+Always start from Steam
+
+選擇懺悔龍啟動器
+Choose the REPENTOGON launcher
+
+懺悔龍啟動器|{0}
+REPENTOGON launcher|{0}
+
+這不是 {0}。
+This isn't {0}.
+
+已記住懺悔龍啟動器的位置：{0}
+Saved the REPENTOGON launcher location: {0}
+
+正在開啟懺悔龍啟動器…
+Opening the REPENTOGON launcher…
+
+遊戲開始了。
+The game has started.
+
+等太久了，看一下懺悔龍啟動器的視窗，直接在那裡按「Launch game」。
+This is taking too long. Check the REPENTOGON launcher and press "Launch game" there.
+
+啟動器一直沒有出現，再按一次「開始遊戲」試試。
+The launcher never appeared. Press "Start game" to try again.
+
+懺悔龍啟動器關掉了，沒有開遊戲。
+The REPENTOGON launcher was closed, so the game didn't start.
+
+懺悔龍啟動器跳出了視窗，先回答它，之後會接著開。
+The REPENTOGON launcher is asking something. Answer it and the game will continue to start.
+
+已經請懺悔龍啟動器開遊戲。它會先更新模組，可能要等一下…
+Told the REPENTOGON launcher to start the game. It updates mods first, so this may take a moment…
+
+檢查中斷：{0} {1}
+Check stopped: {0} {1}
+
+這次沒辦法檢查前置：{0}
+Couldn't check requirements this time: {0}
+
+正在向 Steam 讀取模組資料…
+Getting mod details from Steam…
+
+GetPublishedFileDetails：{0}
+GetPublishedFileDetails: {0}
+
+正在檢查前置模組… {0}/{1}（可以照常使用）
+Checking requirements… {0}/{1} (you can keep working)
+
+{0}：{1} {2}
+{0}: {1} {2}
+
+Steam 暫時不給查，還剩 {0} 個前置沒檢查，下次開啟會自動接著查。
+Steam isn't answering for now. {0} {0|mod is|mods are} left and will be checked next time.
+
+前置檢查 {0}/{1}：Steam 要求暫停，{2}:{3} 後自動繼續（可以照常使用）
+Requirements {0}/{1}: Steam asked for a break, continuing in {2}:{3} (you can keep working)
+
+連不上 Steam，剩下的前置下次開啟再查。
+Couldn't reach Steam. The rest will be checked next time.
+
+前置檢查完成（{0} 個）{1}。
+Finished checking requirements ({0} mods{1}).
+
+，{0} 個查不到
+, {0} not found
+
+不是模組頁面
+Not a mod page
+
+正在檢查管理器有沒有新版…
+Checking for a new manager version…
+
+GitHub 回傳的內容看不懂
+Couldn't understand GitHub's reply
+
+連線太久沒有回應
+No answer for too long
+
+檢查新版：{0}
+Version check: {0}
+
+這次沒辦法檢查新版：\n{0}\n\n晚點再試，或直接到下載頁看：\n{1}
+Couldn't check for a new version:\n{0}\n\nTry again later, or look at the download page:\n{1}
+
+已經是最新版（{0}）。
+You have the latest version ({0}).
+
+管理器有新版 {0}，你現在用的是 {1}。\n\n更新方法：下載新的 ModManager.exe，關掉管理器，再蓋掉舊的那個。\n組合和設定都會留著。
+Version {0} of this manager is out. You have {1}.\n\nTo update: download the new ModManager.exe, close this manager, and replace the old file.\nYour presets and settings are kept.
+
+打開下載頁
+Open download page
+
+略過這一版
+Skip this version
+
+以後再說
+Later
+
+不會再提醒 {0}，等更新的版本出來再說。
+You won't be reminded about {0} again, only about newer versions.
+
+已打開下載頁。下載後先關掉管理器，再蓋掉舊的 ModManager.exe。
+Opened the download page. After downloading, close this manager and replace the old ModManager.exe.
+
+後面還有多餘的內容
+extra content at the end
+
+巢狀太多層
+nested too deeply
+
+檔案不完整
+the file is incomplete
+
+少了冒號
+missing colon
+
+物件格式錯誤
+badly formed object
+
+清單格式錯誤
+badly formed list
+
+看不懂的值（位置 {0}）
+unreadable value (position {0})
+
+應該是文字
+expected text
+
+（空清單）
+(empty list)
+
+（空）
+(empty)
+
+裡面有不是文字的資料
+it contains data that isn't text
+
+裡面沒有設定項目
+it contains no settings
+
+存檔在打開之後被改過了
+the save changed after it was opened
+
+模組設定 — {0}
+Mod settings — {0}
+
+搜尋設定名稱或內容…
+Search settings…
+
+進階
+Advanced
+
+開啟存檔資料夾
+Open save folder
+
+設定名稱
+Setting
+
+值
+Value
+
+類型
+Type
+
+還原備份
+Restore backup
+
+儲存
+Save
+
+有改過的設定還沒儲存，要直接關閉嗎？
+Some changes haven't been saved. Close anyway?
+
+放棄並關閉
+Discard and close
+
+這裡是模組存檔的全部內容，名稱是作者寫程式用的代號，裡面也混著遊戲進度，看不懂的值不要亂改。\n每次儲存前都會自動備份，可以用「還原備份」換回來。
+This is everything in the mod's save file. Names are the author's internal codes and game progress is mixed in, so don't change what you don't recognise.\nA backup is made before every save. Use "Restore backup" to go back.
+
+這裡只列出找得到說明的設定，其他的請在遊戲裡調整。要先關掉遊戲才能儲存，改錯了可以用「還原備份」換回來。{0}
+Only settings with a known description are listed. Change the others in the game. Close the game before saving. If something goes wrong, use "Restore backup".{0}
+
+「{0}」改的就是這個模組的設定，所以直接打開這裡。
+"{0}" changes the settings of this mod, so you were taken straight here.
+
+{0}中文名稱是模組作者寫的。
+{0}The names were written by the mod's author.
+
+有 {0} 項的
+{0}: 
+
+有 {0} 項的中文名稱來自「{1}」。
+{0} names come from "{1}".
+
+　
+   
+
+（全部）
+(all)
+
+正在讀這個模組的選單…
+Reading this mod's menu…
+
+這個存檔不是一般的設定格式，管理器讀不懂。\n\n{0}
+This save isn't in the usual settings format, so the manager can't read it.\n\n{0}
+
+沒有符合「{0}」的設定。
+No settings match "{0}".
+
+這個模組沒有附管理器讀得懂的設定說明，所以沒辦法在這裡改。\n\n{0}\n\n真的需要的話，按上面的「進階」可以看存檔的原始內容。
+This mod has no setting descriptions the manager can read, so they can't be changed here.\n\n{0}\n\nIf you really need to, "Advanced" above shows the raw contents of the save.
+
+・Mod Config Menu：預設按 L 或 F10
+・Mod Config Menu: press L or F10 by default
+
+・捲軸選單（Dead Sea Scrolls）：預設按 C 或 F1
+・Scroll menu (Dead Sea Scrolls): press C or F1 by default
+
+・懺悔龍選單：按 ~ 鍵（數字 1 左邊），在最上面那一排找模組的名字
+・REPENTOGON menu: press ~ (left of 1), then look for the mod's name in the bar at the top
+
+請進遊戲看看模組有沒有自己的設定選單；很多模組本來就沒有設定。
+Check in the game whether the mod has its own settings menu. Many mods don't have any settings.
+
+請在遊戲裡調整：\n{0}
+Please change them in the game:\n{0}
+
+改了 {0} 項，還沒儲存。
+{0} {0|change|changes} not saved yet.
+
+沒有變更。
+No changes.
+
+存檔 {0}　最後修改 {1}
+Save {0}   last changed {1}
+
+有改過的設定還沒儲存，切換存檔會放棄它們。
+Some changes haven't been saved. Switching to another save discards them.
+
+放棄並切換
+Discard and switch
+
+遊戲正在開著：可以看，但要關掉遊戲才能儲存。
+The game is running. You can look, but close the game before saving.
+
+改完按「儲存」（Ctrl+S），下次開遊戲生效。
+Press "Save" (Ctrl+S) when done. Changes take effect the next time you start the game.
+
+這個存檔不是一般的設定格式（{0}），沒辦法在這裡編輯。
+This save isn't in the usual settings format ({0}), so it can't be edited here.
+
+讀不到存檔：{0}
+Couldn't read the save: {0}
+
+開關
+On/off
+
+數字
+Number
+
+（空值）
+(no value)
+
+空值
+No value
+
+清單
+List
+
+這裡要填數字
+Enter a number here
+
+「{0}」要填數字。按 Esc 可以取消這次輸入。
+"{0}" must be a number. Press Esc to cancel this edit.
+
+{0}模組設定 — {1}
+{0}Mod settings — {1}
+
+遊戲正在開著。\n遊戲開著時改存檔會被遊戲蓋回去，請先把遊戲整個關掉再按一次。
+The game is running.\nIt would overwrite your changes, so close the game completely and try again.
+
+這個存檔在你打開視窗之後被改過了（通常是中途玩過遊戲）。\n直接儲存會把新的遊戲進度蓋掉，所以要先重新讀取，再改一次。
+This save changed after you opened this window, most likely because you played.\nSaving now would overwrite your new progress. Reload it first, then make the change again.
+
+重新讀取
+Reload
+
+已儲存，下次開遊戲生效。原本的內容已經備份，可以用「還原備份」換回來。
+Saved. It takes effect the next time you start the game. The previous version was backed up. Use "Restore backup" to go back.
+
+儲存失敗：{0}
+Couldn't save: {0}
+
+要把這個存檔還原成 {0} 的樣子嗎？\n現在的內容會先備份起來，還原錯了可以再換回來。{1}
+Restore this save to how it was on {0}?\nThe current version is backed up first, so you can go back.{1}
+
+\n（還沒儲存的修改會被放棄）
+\n(Changes you haven't saved will be lost.)
+
+還原
+Restore
+
+已還原成 {0} 的內容。
+Restored the version from {0}.
+
+還原失敗：{0}
+Couldn't restore: {0}
+
+{0}範圍：{1} 到 {2}
+{0}Range: {1} to {2}
+
+其他
+Other
+
+開
+On
+
+關
+Off
+
+按一個鍵…（Esc 取消）
+Press a key… (Esc to cancel)
+
+（空白）
+(blank)
+
+改回打開視窗時的值
+Back to the value from when this window opened
+
+不設定按鍵
+Clear this key
+
+在「進階」裡找到它
+Find it in "Advanced"
+
+「{0}」要填數字。
+"{0}" must be a number.
+
+「{0}」要填整數。
+"{0}" must be a whole number.
+
+「{0}」要在 {1}{2}。
+"{0}" must be {1}{2}.
+
+{0} 以上
+{0} or more
+
+{0}{1} 以下
+{0}{1} or less
+
+遊戲不支援這個按鍵，換一個試試。
+The game doesn't support this key. Try another one.
+
+數字鍵 {0}
+Numpad {0}
+
+按鍵 {0}
+Key {0}
+
+這裡填小數：0.25 就是 25%。
+Use a decimal here: 0.25 means 25%.
+
+這裡的數字跟遊戲選單顯示的算法不同，不確定就在遊戲裡改。
+This number is calculated differently from the one in the game's menu. If unsure, change it in the game.
+
+（{0}）
+ ({0})
+
+遊戲裡的選單寫成相反的「{0}」。
+The in-game menu words this the other way round: "{0}".
+
+名稱
+Name
+
+開關狀態
+On or off
+
+前置狀態
+Requirements
+
+自訂順序
+Custom order
+
+角色
+Characters
+
+音樂
+Music
+
+樓層與房間
+Floors & rooms
+
+敵人與 Boss
+Enemies & bosses
+
+道具
+Items
+
+挑戰
+Challenges
+
+畫面與音效
+Graphics & sound
+
+小調整
+Tweaks
+
+自己做的
+Made by me
+
+不設定
+Not set
+
+十字鍵 左
+D-pad left
+
+十字鍵 右
+D-pad right
+
+十字鍵 上
+D-pad up
+
+十字鍵 下
+D-pad down
+
+A（PS：✕）
+A (PS: ✕)
+
+B（PS：○）
+B (PS: ○)
+
+X（PS：□）
+X (PS: □)
+
+Y（PS：△）
+Y (PS: △)
+
+LB（L1）
+LB (L1)
+
+LT（L2）
+LT (L2)
+
+按下左搖桿
+Left stick press
+
+RB（R1）
+RB (R1)
+
+RT（R2）
+RT (R2)
+
+按下右搖桿
+Right stick press
+
+返回（Select）
+Back (Select)
+
+開始（Start）
+Start
+
+空白鍵
+Space
+
+數字鍵 .
+Numpad .
+
+數字鍵 /
+Numpad /
+
+數字鍵 *
+Numpad *
+
+數字鍵 -
+Numpad -
+
+數字鍵 +
+Numpad +
+
+數字鍵 Enter
+Numpad Enter
+
+左 Shift
+Left Shift
+
+左 Ctrl
+Left Ctrl
+
+左 Alt
+Left Alt
+
+右 Shift
+Right Shift
+
+右 Ctrl
+Right Ctrl
+
+右 Alt
+Right Alt
+
+（自動備份）上次套用前
+(Automatic backup) before the last apply

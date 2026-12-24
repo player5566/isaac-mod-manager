@@ -147,19 +147,19 @@ namespace IsaacModManager
         void Play()
         {
             if (playTimer != null) return;
-            if (Store.GameRunning()) { Dlg.Tell(this, "遊戲已經開著了。\n改過模組的話，要先把遊戲整個關掉再開。"); return; }
+            if (Store.GameRunning()) { Dlg.Tell(this, L.T("遊戲已經開著了。\n改過模組的話，要先把遊戲整個關掉再開。")); return; }
             if (st.ChangedCount() > 0)
             {
-                int a = Dlg.Choose(this, "還有 " + st.ChangedCount() + " 個變更沒套用。", "套用後開始遊戲", "不套用，直接開始", "取消");
+                int a = Dlg.Choose(this, L.F("還有 {0} 個變更沒套用。", st.ChangedCount()), L.T("套用後開始遊戲"), L.T("不套用，直接開始"), L.T("取消"));
                 if (a == 2 || a == 0 && (!DoApply() || st.ChangedCount() > 0)) return;
             }
-            if (AskRgon(st.Mods.Where(m => m.OnDisk && st.LacksRgon(m)).ToList(), "照樣開原版") != 1) return;
+            if (AskRgon(st.Mods.Where(m => m.OnDisk && st.LacksRgon(m)).ToList(), L.T("照樣開原版")) != 1) return;
             try
             {
                 if (!Launcher.Look().Running && !StartLauncher()) return;
                 WatchLauncher();
             }
-            catch (Exception ex) { StopPlay("沒辦法開始遊戲：" + ex.Message); }
+            catch (Exception ex) { StopPlay(L.F("沒辦法開始遊戲：{0}", ex.Message)); }
         }
 
         // 回傳 true = 啟動器會出現，接著等它的按鈕
@@ -174,14 +174,14 @@ namespace IsaacModManager
             if (!st.RgonInstalled)
             {
                 StartProc(SteamRun, ""); // 沒裝懺悔龍就是開原版，不要去找啟動器
-                SetHint("正在請 Steam 開啟遊戲…");
+                SetHint(L.T("正在請 Steam 開啟遊戲…"));
                 return false;
             }
             if (known == null || !File.Exists(known)) known = st.Settings.NoLauncher ? null : Locate.LauncherNearby(st.GameDir);
             if (known == null && !st.Settings.NoLauncher)
             {
-                string why = inSteam != null ? "Steam 啟動選項指定的懺悔龍啟動器不見了：\n" + inSteam : "找不到懺悔龍啟動器（" + Locate.LauncherExe + "）。";
-                int a = Dlg.Choose(this, why + "\n\n如果它在別的地方，可以自己指定位置。", "指定位置…", "以後都直接從 Steam 開", "取消");
+                string why = inSteam != null ? L.F("Steam 啟動選項指定的懺悔龍啟動器不見了：\n{0}", inSteam) : L.F("找不到懺悔龍啟動器（{0}）。", Locate.LauncherExe);
+                int a = Dlg.Choose(this, L.F("{0}\n\n如果它在別的地方，可以自己指定位置。", why), L.T("指定位置…"), L.T("以後都直接從 Steam 開"), L.T("取消"));
                 if (a == 2) return false;
                 if (a == 0) { if (!PickLauncher()) return false; known = st.Settings.LauncherPath; }
                 else { st.Settings.NoLauncher = true; SafeSaveSettings(); }
@@ -192,7 +192,7 @@ namespace IsaacModManager
                 return true;
             }
             StartProc(SteamRun, "");
-            SetHint("正在請 Steam 開啟遊戲…");
+            SetHint(L.T("正在請 Steam 開啟遊戲…"));
             return false;
         }
 
@@ -201,7 +201,7 @@ namespace IsaacModManager
         // 測試時會換掉，不跳選檔視窗
         public static Func<IWin32Window, string, string> AskFile = (owner, start) =>
         {
-            using (var d = new OpenFileDialog { Title = "選擇懺悔龍啟動器", Filter = "懺悔龍啟動器|" + Locate.LauncherExe, InitialDirectory = start })
+            using (var d = new OpenFileDialog { Title = L.T("選擇懺悔龍啟動器"), Filter = L.F("懺悔龍啟動器|{0}", Locate.LauncherExe), InitialDirectory = start })
                 return d.ShowDialog(owner) == DialogResult.OK ? d.FileName : null;
         };
 
@@ -209,11 +209,11 @@ namespace IsaacModManager
         {
             string old = st.Settings.LauncherPath, p = AskFile(this, old != null && File.Exists(old) ? Path.GetDirectoryName(old) : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
             if (p == null) return false;
-            if (!Path.GetFileName(p).Equals(Locate.LauncherExe, StringComparison.OrdinalIgnoreCase)) { Dlg.Tell(this, "這不是 " + Locate.LauncherExe + "。"); return false; }
+            if (!Path.GetFileName(p).Equals(Locate.LauncherExe, StringComparison.OrdinalIgnoreCase)) { Dlg.Tell(this, L.F("這不是 {0}。", Locate.LauncherExe)); return false; }
             st.Settings.LauncherPath = p;
             st.Settings.NoLauncher = false;
             SafeSaveSettings();
-            SetHint("已記住懺悔龍啟動器的位置：" + p);
+            SetHint(L.F("已記住懺悔龍啟動器的位置：{0}", p));
             return true;
         }
 
@@ -222,24 +222,24 @@ namespace IsaacModManager
             int start = Environment.TickCount, ready = 0, gone = 0;
             bool clicked = false, saved = false, seen = false;
             bPlay.Enabled = false;
-            SetHint("正在開啟懺悔龍啟動器…");
+            SetHint(L.T("正在開啟懺悔龍啟動器…"));
             playTimer = new Timer { Interval = playTick };
             playTimer.Tick += (s, e) =>
             {
                 try
                 {
-                    if (Store.GameRunning()) { StopPlay("遊戲開始了。"); return; }
+                    if (Store.GameRunning()) { StopPlay(L.T("遊戲開始了。")); return; }
                     var l = Launcher.Look();
                     if (Environment.TickCount - start > playLimit)
                     {
-                        StopPlay(l.Running ? "等太久了，看一下懺悔龍啟動器的視窗，直接在那裡按「Launch game」。" : "啟動器一直沒有出現，再按一次「開始遊戲」試試。");
+                        StopPlay(l.Running ? L.T("等太久了，看一下懺悔龍啟動器的視窗，直接在那裡按「Launch game」。") : L.T("啟動器一直沒有出現，再按一次「開始遊戲」試試。"));
                         if (l.Running) Launcher.BringToFront(l);
                         return;
                     }
                     if (!l.Running)
                     {
                         // 啟動器更新自己時會短暫關掉再開，所以多等幾次才當成真的關了
-                        if (seen && ++gone * playTimer.Interval > 8000) StopPlay("懺悔龍啟動器關掉了，沒有開遊戲。");
+                        if (seen && ++gone * playTimer.Interval > 8000) StopPlay(L.T("懺悔龍啟動器關掉了，沒有開遊戲。"));
                         return;
                     }
                     seen = true;
@@ -251,7 +251,7 @@ namespace IsaacModManager
                         string p = Launcher.RunningPath();
                         if (p != null && p != st.Settings.LauncherPath) { st.Settings.LauncherPath = p; st.Settings.NoLauncher = false; SafeSaveSettings(); }
                     }
-                    if (l.Asking) { ready = 0; SetHint("懺悔龍啟動器跳出了視窗，先回答它，之後會接著開。"); return; }
+                    if (l.Asking) { ready = 0; SetHint(L.T("懺悔龍啟動器跳出了視窗，先回答它，之後會接著開。")); return; }
                     if (clicked) return;
                     // 連續兩次都可以按才按，免得視窗還在準備
                     ready = l.Ready ? ready + 1 : 0;
@@ -259,9 +259,9 @@ namespace IsaacModManager
                     if (!Launcher.Click(l)) return;
                     clicked = true;
                     start = Environment.TickCount;
-                    SetHint("已經請懺悔龍啟動器開遊戲。它會先更新模組，可能要等一下…");
+                    SetHint(L.T("已經請懺悔龍啟動器開遊戲。它會先更新模組，可能要等一下…"));
                 }
-                catch (Exception ex) { StopPlay("沒辦法開始遊戲：" + ex.Message); }
+                catch (Exception ex) { StopPlay(L.F("沒辦法開始遊戲：{0}", ex.Message)); }
             };
             playTimer.Start();
         }

@@ -41,7 +41,8 @@ namespace IsaacModManager
         public readonly List<Hint> Items = new List<Hint>();
         public bool HasMcm, HasDss, HasImGui;
 
-        public const string Pct = "這裡填小數：0.25 就是 25%。", Conv = "這裡的數字跟遊戲選單顯示的算法不同，不確定就在遊戲裡改。";
+        public static string Pct { get { return L.T("這裡填小數：0.25 就是 25%。"); } }
+        public static string Conv { get { return L.T("這裡的數字跟遊戲選單顯示的算法不同，不確定就在遊戲裡改。"); } }
 
         class Leaf { public string[] Path; public JNode Node; }
 
@@ -175,8 +176,10 @@ namespace IsaacModManager
                     catch (IOException) { }
                     catch (UnauthorizedAccessException) { }
                 }
-                g.OwnChinese();
-                foreach (var h in helpers ?? new List<Helper>())
+                if (L.En) foreach (var h in g.found.Values) h.Own = !h.Flipped && L.Mine(h.Label);
+                else g.OwnChinese();
+                // 漢化模組只有中文
+                foreach (var h in L.En || helpers == null ? new List<Helper>() : helpers)
                 {
                     g.helper = h;
                     foreach (var s in h.Texts) new LuaMenu(g, s).Run();
@@ -190,7 +193,7 @@ namespace IsaacModManager
             g.Items.AddRange(all.OrderBy(h => first[h.Group]).ThenBy(h => h.Order));
             // 同一組裡名稱重複會分不出誰是誰，補上代號
             foreach (var same in g.Items.GroupBy(h => h.Group + "\n" + h.Label).Where(x => x.Count() > 1))
-                foreach (var h in same) h.Label += "（" + LastParts(h.Path, 2) + "）";
+                foreach (var h in same) h.Label += L.F("（{0}）", LastParts(h.Path, 2));
             return g;
         }
 
@@ -295,7 +298,7 @@ namespace IsaacModManager
             string key = h.Path.Substring(h.Path.LastIndexOf('.') + 1);
             if (h.Node.Kind == 'b' && h.Label != null && (h.Inverted || reNegKey.IsMatch(key) && !reNegLabel.IsMatch(h.Label)))
             {
-                h.Help = "遊戲裡的選單寫成相反的「" + h.Label + "」。" + (h.Help == "" ? "" : "\n" + h.Help);
+                h.Help = L.F("遊戲裡的選單寫成相反的「{0}」。", h.Label) + (h.Help == "" ? "" : "\n" + h.Help);
                 h.Label = LuaMenu.Spaced(key);
                 h.Flipped = true;
             }
@@ -308,12 +311,12 @@ namespace IsaacModManager
             }
             // 同一項在好幾個選單都有：缺的補上，中文的優先
             if (helper == null) { old.Titles.AddRange(h.Titles); if (old.RawHelp != h.RawHelp) old.RawHelp += " " + h.RawHelp; if (old.Tab == null) old.Tab = h.Tab; }
-            if (h.Label != null && (old.Label == null || HasHan(h.Label) && !HasHan(old.Label))) { old.Label = h.Label; old.From = h.From; }
+            if (h.Label != null && (old.Label == null || L.Mine(h.Label) && !L.Mine(old.Label))) { old.Label = h.Label; old.From = h.From; }
             // 換成中文說明時，填數字的提醒要留著
             string note = old.Help.EndsWith(Pct) ? Pct : old.Help.EndsWith(Conv) ? Conv : null;
             string body = note == null ? old.Help : old.Help.Substring(0, old.Help.Length - note.Length).Trim();
-            if (h.Help != "" && (body == "" || HasHan(h.Help) && !HasHan(body))) old.Help = h.Help + (note != null && !h.Help.EndsWith(note) ? "\n" + note : "");
-            if (old.Group == "" || HasHan(h.Group) && !HasHan(old.Group)) old.Group = h.Group;
+            if (h.Help != "" && (body == "" || L.Mine(h.Help) && !L.Mine(body))) old.Help = h.Help + (note != null && !h.Help.EndsWith(note) ? "\n" + note : "");
+            if (old.Group == "" || L.Mine(h.Group) && !L.Mine(old.Group)) old.Group = h.Group;
             old.NumText |= h.NumText;
             if (old.Special == null) old.Special = h.Special;
             if (old.Weak && !h.Weak && h.Label != null) { old.Label = h.Label; old.Weak = false; }
@@ -330,12 +333,12 @@ namespace IsaacModManager
         // # 分類
         // 代號 | 名稱 | 說明（\n 換行）| 選項（0=關,1=開 或 0..10）
         static string bundled;
+        static bool simple;
 
         static string Bundled()
         {
-            if (bundled != null) return bundled;
-            using (var s = typeof(Guide).Assembly.GetManifestResourceStream("guide-zh.txt"))
-                bundled = s == null ? "" : new StreamReader(s, Encoding.UTF8).ReadToEnd();
+            if (bundled == null) bundled = L.Resource(L.En ? "guide-en.txt" : "guide-zh.txt");
+            if (L.Cn && !simple) { bundled = L.ToSimplified(bundled); simple = true; }
             return bundled;
         }
 
@@ -399,14 +402,14 @@ namespace IsaacModManager
                 string help = c.Length > 2 ? c[2].Replace("\\n", "\n") : "", must = "";
                 int cut = help.IndexOf('^');
                 if (cut >= 0) { must = help.Substring(cut + 1).Trim(); help = help.Substring(0, cut).Trim() + must; }
-                bool keepHelp = h.Own && HasHan(h.Help);
+                bool keepHelp = h.Own && L.Mine(h.Help);
                 if (!h.Own) { h.Label = c[1]; h.From = null; h.Translated = true; }
                 if (!keepHelp) h.Help = help;
                 else if (must != "") h.Help += "\n" + must;
                 h.Whole = whole;
                 h.Order = order++;
                 mine.Add(new KeyValuePair<Hint, string>(h, group));
-                if (c.Length < 4 || c[3] == "" || h.Own && h.Options != null && h.Options.All(x => HasHan(x.Value))) continue;
+                if (c.Length < 4 || c[3] == "" || h.Own && h.Options != null && h.Options.All(x => L.Mine(x.Value))) continue;
                 h.Options = null;
                 h.Min = h.Max = null;
                 if (c[3][0] == '@') { h.Special = c[3]; continue; }
@@ -416,11 +419,11 @@ namespace IsaacModManager
                     .Select(x => new KeyValuePair<string, string>(x[0].Trim(), x[1].Trim())).ToList();
             }
             // 分類也優先用作者的；作者只寫了一部分的話，混在一起會很亂，就用內附的
-            bool own = mine.Count > 0 && mine.Count(x => x.Key.Own && HasHan(x.Key.Group)) * 5 >= mine.Count * 4;
+            bool own = mine.Count > 0 && mine.Count(x => x.Key.Own && L.Mine(x.Key.Group)) * 5 >= mine.Count * 4;
             // 查不到分類的項目，跟著同一組的其他項目走
-            var near = mine.Where(x => HasHan(x.Key.Group)).GroupBy(x => x.Value).ToDictionary(x => x.Key, x => x.GroupBy(y => y.Key.Group).OrderByDescending(y => y.Count()).First().Key);
+            var near = mine.Where(x => L.Mine(x.Key.Group)).GroupBy(x => x.Value).ToDictionary(x => x.Key, x => x.GroupBy(y => y.Key.Group).OrderByDescending(y => y.Count()).First().Key);
             string to;
-            foreach (var x in mine) if (!own || !HasHan(x.Key.Group)) x.Key.Group = own && near.TryGetValue(x.Value, out to) ? to : x.Value;
+            foreach (var x in mine) if (!own || !L.Mine(x.Key.Group)) x.Key.Group = own && near.TryGetValue(x.Value, out to) ? to : x.Value;
         }
 
         public static double? Num(string s)
@@ -440,7 +443,7 @@ namespace IsaacModManager
             s = Regex.Replace(s, @"\s+", " ").Trim().Trim('-', '=', '<', '>', '[', ']', '~', '*', ' ');
             s = Regex.Replace(s, @"\s*[:：]\s*[xX+\-#]?\s*$", "").Trim();
             if (s.Length < 2 && !HasHan(s) || s.Length > 90 || !s.Any(char.IsLetter)) return null;
-            s = ToTraditional(s);
+            s = L.Script(s);
             return Capital(s);
         }
 
@@ -453,12 +456,12 @@ namespace IsaacModManager
             s = new string(s.Where(c => (c >= ' ' || c == '\n') && (c < 0xE000 || c > 0xF8FF)).ToArray());
             var lines = s.Split('\n').Select(x => Regex.Replace(x, @"\s+", " ").Trim()).Where(x => x != "").ToList();
             // 有些模組同一段說明放兩種語言
-            if (lines.Any(HasHan) && lines.Any(x => !HasHan(x))) lines = lines.Where(HasHan).ToList();
+            if (lines.Any(L.Mine) && !lines.All(L.Mine)) lines = lines.Where(L.Mine).ToList();
             s = string.Join("\n", lines.ToArray());
             if (s.Length > 400) s = s.Substring(0, 398) + "…";
             s = Regex.Replace(s, @"[,;.\s]*\bdefault( is)?\s*$", "", RegexOptions.IgnoreCase); // 後面的值是程式算的，抓不到
             if (s.Contains("%") && Regex.IsMatch(s, @"%[-\d.]*[a-z]") || s.Count(char.IsLetter) < 4 && !HasHan(s) || !s.Contains(" ") && !HasHan(s)) return "";
-            return Capital(ToTraditional(s));
+            return Capital(L.Script(s));
         }
 
         // 逐字轉換轉不好的詞，順便換成台灣的說法
@@ -690,7 +693,7 @@ namespace IsaacModManager
             var l = new List<string>();
             for (int i = r.A; i < r.B; i++)
                 if (t[i].K == 's' && !(Is(i - 1, "[") && Is(i + 1, "]")) && !Is(i - 1, "==") && !Is(i - 1, "~=") && Meaningful(Text(i))) l.Add(Text(i));
-            return l.Any(Guide.HasHan) ? l.Where(Guide.HasHan).ToList() : l;
+            return l.Any(L.Mine) ? l.Where(L.Mine).ToList() : l;
         }
 
         // 沒有空格、像程式代號的字（例如翻譯表的索引）不能拿來當名稱
@@ -707,7 +710,7 @@ namespace IsaacModManager
             for (int i = r.A; i < r.B; i++) either |= Word(i, "or");
             if (!either) return Join(r);
             var l = Literals(r).Where(x => !CodeLike(x)).ToList();
-            return l.FirstOrDefault(Guide.IsTraditional) ?? l.FirstOrDefault();
+            return (L.Cn ? l.FirstOrDefault(x => Guide.HasHan(x) && !Guide.IsTraditional(x)) : l.FirstOrDefault(Guide.IsTraditional)) ?? l.FirstOrDefault();
         }
 
         string First(Range r) { return Literals(r).FirstOrDefault(x => !CodeLike(x) && !Regex.IsMatch(x, "^(invalid|unknown|error|none|nil|on|off)$", RegexOptions.IgnoreCase)); }
@@ -723,7 +726,7 @@ namespace IsaacModManager
         {
             var l = new List<string>();
             for (int i = r.A; i < r.B; i++) if (t[i].K == 's' && !(Is(i - 1, "[") && Is(i + 1, "]")) && !Is(i - 1, "==") && Text(i).Any(char.IsLetter) && !CodeLike(Text(i))) l.Add(Text(i).Trim());
-            if (l.Any(Guide.HasHan)) l = l.Where(Guide.HasHan).ToList();
+            if (l.Any(L.Mine)) l = l.Where(L.Mine).ToList();
             return string.Join(" ", l.ToArray());
         }
 
@@ -802,7 +805,7 @@ namespace IsaacModManager
                 if (ops > 1) scale = 0; // 算法太複雜，範圍不可信
                 for (int k = r.A; k < i; k++) h.NumText |= Word(k, "tonumber");
                 h.NumText &= h.Node.Kind == 's' && Json.FixNumber(h.Node.Str) != null;
-                if (h.Node.Kind == 's' && (h.Node.Str == "true" || h.Node.Str == "false")) h.Options = Options(new[] { "false", "true" }, new[] { "關", "開" });
+                if (h.Node.Kind == 's' && (h.Node.Str == "true" || h.Node.Str == "false")) h.Options = Options(new[] { "false", "true" }, new[] { L.T("關"), L.T("開") });
                 return h;
             }
             return null;
@@ -887,7 +890,7 @@ namespace IsaacModManager
                         var x = parts[k];
                         double? key = lo + k;
                         if (Is(x.A, "[") && Is(x.A + 2, "]") && Is(x.A + 3, "=")) { key = Value(new Range(x.A + 1, x.A + 2)); x = new Range(x.A + 4, x.B); }
-                        ok = x.Len == 1 && t[x.A].K == 's' && Guide.HasHan(t[x.A].S) && key >= lo && key < lo + n && names[(int)key.Value - lo] == null;
+                        ok = x.Len == 1 && t[x.A].K == 's' && (L.Mine(t[x.A].S) || Guide.HasHan(t[x.A].S)) && key >= lo && key < lo + n && names[(int)key.Value - lo] == null;
                         if (ok) names[(int)key.Value - lo] = t[x.A].S;
                     }
                     if (ok) return Options(Count(lo, n), names);
@@ -944,7 +947,7 @@ namespace IsaacModManager
                     tables[t[i].S] = i + 2;
                     var f = Fields(i + 2, null);
                     Range z;
-                    if (f.Count < 5 && f.TryGetValue("zh", out z) && z.Len == 1 && t[z.A].K == 's' && Guide.HasHan(t[z.A].S)) texts[t[i].S] = t[z.A].S;
+                    if (f.Count < 5 && f.ContainsKey("zh") && f.TryGetValue(L.En ? "en" : "zh", out z) && z.Len == 1 && t[z.A].K == 's' && L.Mine(t[z.A].S)) texts[t[i].S] = t[z.A].S;
                 }
                 else if (Word(i - 1, "local") && t[i + 2].K == 'n')
                 {
@@ -1070,15 +1073,15 @@ namespace IsaacModManager
                 // 名稱是代號（"MaxSpeed: "）：自己不好看，但作者的中文對照表會用到
                 h.Titles.AddRange(Literals(Returned(r)).Take(1));
                 // if 中文版 then return "爆炸: " end return "Explosion: "：前面那個 return 才是中文
-                for (int i = r.A + 1; i < r.B && h.Label != null && !Guide.HasHan(h.Label); i++)
-                    if (t[i].K == 's' && Word(i - 1, "return") && Guide.HasHan(t[i].S)) h.Label = t[i].S;
+                for (int i = r.A + 1; i < r.B && h.Label != null && !L.Mine(h.Label); i++)
+                    if (t[i].K == 's' && Word(i - 1, "return") && L.Mine(t[i].S)) h.Label = t[i].S;
             }
             if (f.TryGetValue("Info", out r))
             {
                 r = Returned(r);
                 h.Help = JoinAll(r);
                 // 每一格是一行
-                if (Is(r.A, "{") && match[r.A] == r.B - 1 && Guide.HasHan(h.Help)) h.Help = string.Join("\n", Split(r.A).Select(JoinAll).Where(Guide.HasHan).ToArray());
+                if (Is(r.A, "{") && match[r.A] == r.B - 1 && L.Mine(h.Help)) h.Help = string.Join(L.En ? " " : "\n", Split(r.A).Select(JoinAll).Where(L.Mine).ToArray());
             }
             if (f.TryGetValue("Type", out r) && r.Len > 0) { string ty = t[r.B - 1].S; h.Special = ty == "KEYBIND_KEYBOARD" ? "@key" : ty == "KEYBIND_CONTROLLER" ? "@pad" : null; }
             if (a.Count >= 3 && a[1].Len == 1 && t[a[1].A].K == 's') h.Group = t[a[1].A].S;
@@ -1107,7 +1110,7 @@ namespace IsaacModManager
             g.Add(h);
         }
 
-        const string conv = Guide.Conv;
+        static string conv { get { return Guide.Conv; } }
 
         void Table(int open)
         {
@@ -1120,11 +1123,11 @@ namespace IsaacModManager
             {
                 if (!g.IsKey(kv.Key) || !Is(kv.Value.A, "{") || match[kv.Value.A] != kv.Value.B - 1) continue;
                 var sub = Fields(kv.Value.A, null);
-                string l = Pick(sub, "zh", "label", "Label", "name", "Name", "title", "en");
+                string l = Pick(sub, L.En ? "en" : "zh", "label", "Label", "name", "Name", "title", "zh", "en");
                 var h = l == null ? null : g.Match(new[] { kv.Key });
                 if (h == null || Key(sub[l]) != null) continue;
                 h.Label = g.Foreign ? Best(sub[l]) : First(sub[l]);
-                string d = Pick(sub, "infoZh", "help", "Help", "info", "Info", "desc", "description", "infoEn");
+                string d = Pick(sub, L.En ? "infoEn" : "infoZh", "help", "Help", "info", "Info", "desc", "description", "infoZh", "infoEn");
                 if (d != null) h.Help = Join(sub[d]);
                 if (h.Label != null) g.Add(h);
             }
@@ -1133,9 +1136,9 @@ namespace IsaacModManager
             if (f.ContainsKey("zh") && !Is(f["zh"].A, "{") && Is(open - 1, "=") && Is(open - 3, ".") && t[open - 2].K == 'i' && g.IsKey(t[open - 2].S) && Key(f["zh"]) == null)
             {
                 var h = g.Match(new[] { t[open - 2].S });
-                if (h != null && (h.Label = First(f["zh"])) != null)
+                if (h != null && (h.Label = First(f[L.En && f.ContainsKey("en") ? "en" : "zh"])) != null)
                 {
-                    string d = Pick(f, "infoZh", "help", "info", "desc");
+                    string d = Pick(f, L.En ? "infoEn" : "infoZh", "help", "info", "desc", "infoZh");
                     if (d != null) h.Help = Join(f[d]);
                     g.Add(h);
                 }
@@ -1223,7 +1226,7 @@ namespace IsaacModManager
             // { key = "代號", label = 名稱, help = 說明, min =, max =, options = }
             string kf = Pick(f, "key", "Key", "KEY", "id", "ID", "variable", "option", "setting");
             if (kf == null || Key(f[kf]) == null) return;
-            string lf = Pick(f, "zh", "label", "Label", "name", "Name", "title", "text");
+            string lf = Pick(f, L.En ? "en" : "zh", "label", "Label", "name", "Name", "title", "text", "zh", "en");
             var m = lf == null ? null : g.Match(new[] { Key(f[kf]) });
             if (m == null) return;
             m.Label = First(f[lf]);
