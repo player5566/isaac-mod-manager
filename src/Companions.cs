@@ -41,7 +41,7 @@ namespace IsaacModManager
         { "ModConfigMenu", "MCM", "StageAPI", "REPENTOGON", "CustomHealthAPI", "ImGuiMCM", "ImGui", "EID", "MinimapAPI", "Mod Config Menu", "Mod Config Menu Standalone", "Mod Config Menu (Standalone)", "External Item Descriptions" };
         static readonly HashSet<string> common = new HashSet<string>(StringComparer.Ordinal) { "Mod", "Game", "Isaac", "Config", "Settings", "Json", "JSON", "Main", "Data", "Version" };
 
-        public static bool LooksLike(Mod m) { return reLooks.IsMatch(m.OrigName ?? "") || reLooks.IsMatch(Regex.Replace(m.Folder, @"_\d{6,}$", "")); }
+        public static bool LooksLike(Mod m) { return reLooks.IsMatch(m.OrigName ?? "") || reLooks.IsMatch(Store.BaseOf(m.Folder)); }
 
         // 模組在程式裡登記的名字和全域變數名
         static Ident Of(Mod m)

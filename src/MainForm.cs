@@ -23,7 +23,7 @@ namespace IsaacModManager
         readonly Font fN, fB, fTitle, fSmall;
 
         FlatButton bPreset, bSwitch, bSavePreset, bPresetMenu, bTools, bTheme, bPlay;
-        FlatButton bOpenDir, bWorkshop, bCustom, bFixDeps, bGetMissing, bRgon, bOptional, bConfig;
+        FlatButton bOpenDir, bWorkshop, bCustom, bFixDeps, bGetMissing, bRgon, bOptional, bConfig, bShop;
         FlatButton btnApply, btnDiscard, btnUndo;
         FlatButton[] chips;
         FlatButton bSort;
@@ -33,7 +33,7 @@ namespace IsaacModManager
         SearchBox search;
         PictureBox pic;
         CopyText lblName, lblSub;
-        Label lblCount, lblHint, lblNet;
+        Label lblCount, lblHint, lblNet, lblEmpty;
         RichTextBox info;
 
         readonly Dictionary<string, Bitmap> thumbs = new Dictionary<string, Bitmap>();
@@ -80,6 +80,7 @@ namespace IsaacModManager
         {
             st = store;
             opt = options;
+            Launcher.Mine = st.InGame;
             Dlg.Init();
             S = Dlg.S;
             fN = Dlg.Font;
@@ -93,11 +94,18 @@ namespace IsaacModManager
             Font = fN;
             AutoScaleMode = AutoScaleMode.None;
             StartPosition = FormStartPosition.CenterScreen;
-            int w = st.Settings.WindowWidth > 0 ? st.Settings.WindowWidth : Px(1320);
-            int h = st.Settings.WindowHeight > 0 ? st.Settings.WindowHeight : Px(820);
-            var wa = Screen.PrimaryScreen.WorkingArea;
-            Size = new Size(Math.Min(w, wa.Width), Math.Min(h, wa.Height));
-            MinimumSize = new Size(Math.Min(Px(1040), wa.Width), Math.Min(Px(600), wa.Height));
+            Size = new Size(st.Settings.WindowWidth > 0 ? st.Settings.WindowWidth : Px(1320), st.Settings.WindowHeight > 0 ? st.Settings.WindowHeight : Px(820));
+            MinimumSize = new Size(Px(1040), Px(600));
+            var last = LastPlace(st.Settings, Size, Screen.AllScreens.Select(s => s.WorkingArea), Px(30));
+            Dlg.Fit(this, last ?? Dlg.Area(null));
+            if (last != null)
+            {
+                StartPosition = FormStartPosition.Manual;
+                // 螢幕變小了的話往裡面挪，邊緣多留一點給 Windows 看不見的邊框
+                var a = last.Value;
+                int edge = Px(10), x = st.Settings.WindowX.Value, y = st.Settings.WindowY.Value;
+                Location = new Point(Math.Max(a.Left - edge, Math.Min(x, a.Right - Width + edge)), Math.Max(a.Top, Math.Min(y, a.Bottom - Height + edge)));
+            }
             if (opt.Snapshot != null) { StartPosition = FormStartPosition.Manual; Location = new Point(-20000, 0); ShowInTaskbar = false; }
             else if (st.Settings.Maximized) WindowState = FormWindowState.Maximized;
             KeyPreview = true;
@@ -119,14 +127,27 @@ namespace IsaacModManager
             KeyDown += OnKey;
 
             int news = st.UpdateNews();
-            SafeSaveSettings();
+            string bad = SafeSaveSettings() ? null : lblHint.Text;
             RebuildTree();
             PickDefaultPreset();
             RefreshList();
             LoadIcons(st.Mods);
-            if (st.LoadWarning != null) SetHint(st.LoadWarning);
+            if (st.LoadWarning != null || bad != null) SetHint(string.Join(" ", new[] { st.LoadWarning, bad }.Where(x => x != null)));
             else if (news > 0) SetHint(L.F("上次開啟之後有 {0} 個模組是新加入或更新過的，左邊「最近更新」可以看。", news));
-            else SetHint(Store.GameRunning() ? L.T("遊戲正在開著：改完要整個關掉再開才會生效。") : L.T("點開關選好模組，再按「套用變更」（Ctrl+S）。把模組拖到左邊就能分類。"));
+            else SetHint(st.GameRunning() ? L.T("遊戲正在開著：改完要整個關掉再開才會生效。") : L.T("點開關選好模組，再按「套用變更」（Ctrl+S）。把模組拖到左邊就能分類。"));
+        }
+
+        // 上次關閉時所在的螢幕。那個螢幕可能已經拔掉了，所以標題列（高 bar）至少要有一段看得到、抓得到；沒有就回傳 null
+        static Rectangle? LastPlace(Settings s, Size size, IEnumerable<Rectangle> screens, int bar)
+        {
+            if (s.WindowX == null || s.WindowY == null) return null;
+            var title = new Rectangle(s.WindowX.Value, s.WindowY.Value, size.Width, bar);
+            foreach (var a in screens)
+            {
+                var seen = Rectangle.Intersect(a, title);
+                if (seen.Width >= bar * 4 && seen.Height >= bar / 2) return a;
+            }
+            return null;
         }
 
         // ---------- 版面 ----------
@@ -143,7 +164,7 @@ namespace IsaacModManager
             bPreset.Width = Px(270);
             bPreset.Font = fB;
             bSwitch = Btn(L.T("切換成這個組合"), () => LoadSelectedPreset(true));
-            bSavePreset = Btn(L.T("存成新組合…"), SaveNewPreset);
+            bSavePreset = Btn(L.T("存成新組合…"), () => SaveNewPreset());
             bPresetMenu = Btn(L.T("組合管理"), () => ShowMenu(bPresetMenu, PresetMenu()));
             bPresetMenu.Drop = true;
             bTools = Btn(L.T("工具"), () => ShowMenu(bTools, ToolsMenu()));
@@ -154,6 +175,15 @@ namespace IsaacModManager
             bPlay.Font = fB;
             top.Controls.Add(Flow(bPreset, bSwitch, bSavePreset, bPresetMenu), 0, 0);
             top.Controls.Add(Flow(bTools, bTheme, bPlay), 2, 0);
+            // 視窗窄或按鈕的字比較長（英文）時，先縮短組合選單，右邊的「工具」才不會被擋住
+            var others = new Control[] { bSwitch, bSavePreset, bPresetMenu, bTools, bTheme, bPlay };
+            Action fitTop = () =>
+            {
+                int room = top.ClientSize.Width - top.Padding.Horizontal - bPreset.Margin.Horizontal - others.Sum(c => c.Width + c.Margin.Horizontal);
+                bPreset.Width = Math.Max(Px(110), Math.Min(Px(270), room));
+            };
+            top.SizeChanged += (s, e) => fitTop();
+            foreach (var c in others) c.SizeChanged += (s, e) => fitTop();
 
             split1 = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1, SplitterWidth = Px(8), TabStop = false };
             split2 = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel2, SplitterWidth = Px(8), TabStop = false };
@@ -209,11 +239,7 @@ namespace IsaacModManager
                 BorderStyle = BorderStyle.None, Font = fN, Margin = Padding.Empty,
                 SmallImageList = new ImageList { ImageSize = new Size(1, Px(40)) } // 只用來撐開每一列的高度
             };
-            lv.Columns.Add(L.T("模組"), Px(360));
-            lv.Columns.Add(L.T("狀態"), Px(76));
-            lv.Columns.Add(L.T("前置"), Px(114));
-            lv.Columns.Add(L.T("資料夾"), Px(90));
-            lv.Columns.Add(L.T("上次更新"), Px(94));
+            foreach (var t in new[] { L.T("模組"), L.T("狀態"), L.T("前置"), L.T("資料夾"), L.T("上次更新") }) lv.Columns.Add(t, Px(90)); // 寬度由 FitColumns 決定
             ShowSort();
             lv.DrawColumnHeader += DrawHeader;
             lv.DrawItem += (s, e) => DrawRow(e.Graphics, e.Item, e.Bounds);
@@ -250,8 +276,15 @@ namespace IsaacModManager
             var lvMenu = MakeMenu();
             lvMenu.Opening += (s, e) => { if (SelectedMods().Count == 0) { e.Cancel = true; return; } FillModMenu(lvMenu); e.Cancel = false; };
             lv.ContextMenuStrip = lvMenu;
+            // 清單是空的時候，蓋一段說明在標題下面
+            lblEmpty = new Label { AutoSize = false, UseMnemonic = false, TextAlign = ContentAlignment.MiddleCenter, Padding = new Padding(Px(20), 0, Px(20), Px(60)), Tag = "panel", Visible = false };
+            var box = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
+            box.Controls.Add(lblEmpty);
+            box.Controls.Add(lv);
+            lblEmpty.VisibleChanged += (s, e) => PlaceEmpty();
+            box.Resize += (s, e) => PlaceEmpty();
             mid.Controls.Add(bar, 0, 0);
-            mid.Controls.Add(lv, 0, 1);
+            mid.Controls.Add(box, 0, 1);
             split2.Panel1.Controls.Add(mid);
 
             // 右：模組資訊
@@ -259,6 +292,7 @@ namespace IsaacModManager
             det.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(190)));
             for (int i = 0; i < 3; i++) det.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             det.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            det.Resize += (s, e) => det.RowStyles[0].Height = Math.Max(Px(90), Math.Min(Px(190), det.Height * 34 / 100)); // 視窗矮的時候圖片縮小，留位置給下面的前置和說明
             pic = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, Px(2), 0, Px(6)), Tag = "panel" };
             lblName = new CopyText(fTitle, Px(335), Px(80)) { Margin = new Padding(Px(2), 0, 0, Px(2)) };
             lblSub = new CopyText(fSmall, Px(335), Px(110)) { Margin = new Padding(Px(2), 0, 0, Px(6)), Tag = "sub" };
@@ -273,7 +307,10 @@ namespace IsaacModManager
             bWorkshop = Btn(L.T("工作坊"), () => OpenWorkshop(detailMod.WorkshopId));
             bCustom = Btn(L.T("名稱／備註…"), () => EditCustom(detailMod));
             bOptional = Btn(L.T("可選前置…"), () => EditOptional(detailMod));
-            var btns = Flow(bConfig, bFixDeps, bRgon, bGetMissing, bOpenDir, bWorkshop, bCustom, bOptional);
+            bShop = Btn(L.T("打開 Steam 工作坊"), OpenShop);
+            bShop.Look = Look.Primary;
+            bShop.Visible = false;
+            var btns = Flow(bShop, bConfig, bFixDeps, bRgon, bGetMissing, bOpenDir, bWorkshop, bCustom, bOptional);
             btns.Dock = DockStyle.Fill;
             btns.WrapContents = true;
             btns.Margin = new Padding(0, 0, 0, Px(6));
@@ -281,6 +318,7 @@ namespace IsaacModManager
             var card = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Px(10), Px(8), Px(2), Px(8)), Margin = Padding.Empty, Tag = "panel" };
             info = new RichTextBox { Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, DetectUrls = false, Font = fN, LanguageOption = RichTextBoxLanguageOptions.UIFonts, TabStop = false };
             card.Controls.Add(info);
+            info.HandleCreated += (s, e) => Native.SendMessage(info.Handle, 0xD3, (IntPtr)2, (IntPtr)(Px(8) << 16)); // EM_SETMARGINS：右邊留白，字才不會貼到邊
             foreach (var t in new TextBoxBase[] { lblName, lblSub, info }) t.ContextMenuStrip = CopyMenu(t);
             det.Controls.Add(pic, 0, 0);
             det.Controls.Add(lblName, 0, 1);
@@ -401,27 +439,41 @@ namespace IsaacModManager
 
         void SetHint(string s) { lblHint.Text = s; }
 
-        void SafeSaveSettings()
+        bool SafeSaveSettings()
         {
-            if (opt.Snapshot != null) return;
-            try { st.SaveSettings(); } catch (Exception ex) { if (lblHint != null) SetHint(L.F("設定存檔失敗：{0}", ex.Message)); }
+            if (opt.Snapshot != null) return true;
+            try { st.SaveSettings(); return true; }
+            catch (Exception ex) { SetHint(L.F("設定存檔失敗：{0}", Store.Why(ex))); return false; }
         }
 
-        bool SafeSavePresets()
+        // 改組合並存檔。存不進去就說明原因，組合維持原樣
+        bool TryPresets(Action change)
         {
-            try { st.SavePresets(); return true; }
-            catch (Exception ex) { Dlg.Tell(this, L.F("組合存檔失敗：{0}", ex.Message)); return false; }
+            try { change(); return true; }
+            catch (Exception ex) { Dlg.Tell(this, L.F("組合存檔失敗：{0}", Store.Why(ex))); return false; }
         }
 
         // ---------- 畫清單 ----------
 
+        static readonly int[] ColumnWidths = { 0, 76, 114, 90, 94 };
+
+        void PlaceEmpty()
+        {
+            int y = lv.HeaderHeight;
+            lblEmpty.SetBounds(0, y, lblEmpty.Parent.Width, Math.Max(0, lblEmpty.Parent.Height - y));
+        }
+
+        // 名稱那一欄用剩下的寬度，至少要看得到十幾個字。視窗窄的時候先收起「資料夾」，再收起日期；正在用來排序的那一欄最後才收
         void FitColumns()
         {
             if (lv == null || lv.Columns.Count == 0) return;
-            int rest = 0;
-            for (int i = 1; i < lv.Columns.Count; i++) rest += lv.Columns[i].Width;
-            int w = Math.Max(Px(180), lv.ClientSize.Width - rest);
-            if (lv.Columns[0].Width != w) lv.Columns[0].Width = w;
+            int room = lv.ClientSize.Width;
+            var w = ColumnWidths.Select(x => Px(x)).ToArray();
+            foreach (int i in new[] { 3, 4 }.OrderBy(i => i == SortCol))
+                if (room - w.Sum() < Px(230)) w[i] = 0;
+            if (room - w.Sum() < Px(180) && SortCol != 1) w[1] = 0; // 還是太窄：左邊的開關本來就看得出有沒有開
+            w[0] = Math.Max(Px(180), room - w.Sum());
+            for (int i = 0; i < w.Length; i++) if (lv.Columns[i].Width != w[i]) lv.Columns[i].Width = w[i];
         }
 
         const TextFormatFlags TF = TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
@@ -429,6 +481,7 @@ namespace IsaacModManager
         void DrawHeader(object s, DrawListViewColumnHeaderEventArgs e)
         {
             using (var b = new SolidBrush(Theme.Card)) e.Graphics.FillRectangle(b, e.Bounds);
+            if (e.Bounds.Width == 0) return; // 收起來的欄位
             string t = e.Header.Text + (SortCol == e.ColumnIndex ? (SortUp ? "  ▲" : "  ▼") : "");
             var r = new Rectangle(e.Bounds.X + Px(e.ColumnIndex == 0 ? 12 : 4), e.Bounds.Y, e.Bounds.Width - Px(8), e.Bounds.Height);
             TextRenderer.DrawText(e.Graphics, t, fSmall, r, Theme.Sub, TF);
@@ -497,6 +550,7 @@ namespace IsaacModManager
         void Cell(Graphics g, Rectangle row, int col, string text, Color color, Font font)
         {
             int x = row.X;
+            if (lv.Columns[col].Width == 0) return; // 收起來的欄位
             for (int i = 0; i < col; i++) x += lv.Columns[i].Width;
             TextRenderer.DrawText(g, text, font, new Rectangle(x + Px(4), row.Y, lv.Columns[col].Width - Px(8), row.Height), color, TF);
         }
@@ -727,7 +781,25 @@ namespace IsaacModManager
             int back = keepScroll ? Math.Min(topIndex, list.Count - 1) : list.FindIndex(m => m.Folder == topItem);
             if (back > 0) try { lv.TopItem = lv.Items[back]; } catch { }
             busy = false;
+            if (list.Count == 0) lblEmpty.Text = EmptyText();
+            lblEmpty.Visible = list.Count == 0;
             Restyle();
+        }
+
+        // 清單是空的：說明為什麼、可以怎麼做
+        string EmptyText()
+        {
+            if (st.Mods.Count == 0) return L.T("還沒有模組。\n到 Steam 工作坊訂閱，等它下載好，再開一次遊戲，模組就會出現在這裡。");
+            string q = search.Box.Text.Trim();
+            if (q != "") return L.F("找不到符合「{0}」的模組。", q) + "\n" + (curKey != "all" || status != 0 ? L.T("現在只找了選到的分類和篩選，可以改成「全部模組」和「全部」再找。") : L.T("按 Esc 可以清掉搜尋。"));
+            if (status == 1) return L.T("這裡沒有開著的模組。");
+            if (status == 2) return L.T("這裡沒有關著的模組。");
+            if (status == 3) return L.T("這裡沒有還沒套用的變更。");
+            if (curKey == "news") return L.T("最近沒有新加入或更新過的模組。");
+            if (curKey == "problem") return L.T("開著的模組，前置都沒有問題。");
+            if (curKey == "local") return L.T("沒有本機模組。\n不是從工作坊來的模組會列在這裡。");
+            if (curKey == "uncat") return L.T("所有模組都分好類了。");
+            return L.T("這個資料夾是空的。\n把模組從清單拖到左邊的資料夾上，就會分進來。");
         }
 
         // 只有狀態變了、清單成員沒變時用這個，比重建快很多，也不會跳動
@@ -738,7 +810,7 @@ namespace IsaacModManager
             UpdateCounts();
             if (detailMod != null && !st.Mods.Contains(detailMod)) st.ByFolder.TryGetValue(detailMod.Folder, out detailMod);
             if (detailMod == null && st.Mods.Count > 0) detailMod = lv.Items.Count > 0 ? (Mod)lv.Items[0].Tag : st.Mods[0];
-            if (detailMod != null) ShowDetails(detailMod);
+            if (detailMod != null) ShowDetails(detailMod); else ShowNothing();
         }
 
         void UpdateCounts()
@@ -748,9 +820,9 @@ namespace IsaacModManager
             lblCount.ForeColor = chg > 0 ? Theme.Info : Theme.Text;
             btnApply.Enabled = btnDiscard.Enabled = chg > 0;
             btnApply.Text = chg > 0 ? L.F("套用 {0} 個變更", chg) : L.T("套用變更");
-            btnUndo.Enabled = chg == 0 && st.FindPreset(Store.AutoBackupName) != null && !st.IsCurrent(st.FindPreset(Store.AutoBackupName));
+            btnUndo.Enabled = chg == 0 && st.FindPreset(Store.AutoBackupName) != null && !st.IsCurrentButNew(st.FindPreset(Store.AutoBackupName));
             var p = SelectedPreset();
-            bPreset.Text = p == null ? (st.Presets.presets.Any(x => x.Name != Store.AutoBackupName) ? L.T("選一個組合") : L.T("還沒有組合")) : (st.IsCurrent(p) ? "● " : "") + L.T(p.Name);
+            bPreset.Text = p == null ? (st.Presets.presets.Any(x => x.Name != Store.AutoBackupName) ? L.T("選一個組合") : L.T("還沒有組合")) : (st.IsCurrent(p) ? "● " : "") + Store.NameOf(p.Name);
             bSwitch.Enabled = p != null;
             tree.Invalidate();
         }
@@ -806,6 +878,14 @@ namespace IsaacModManager
             catch (Exception ex) { SetHint(L.F("打不開網頁：{0}　網址：{1}", ex.Message, RgonSite)); }
         }
 
+        void OpenShop()
+        {
+            const string web = "https://steamcommunity.com/app/250900/workshop/";
+            try { try { StartProc("steam://url/SteamWorkshopPage/250900", ""); } catch { StartProc(web, ""); } }
+            catch (Exception ex) { SetHint(L.F("打不開網頁：{0}　網址：{1}", ex.Message, web)); return; }
+            SetHint(L.T("已打開工作坊。訂閱後要開一次遊戲，模組才會放進 mods 資料夾。"));
+        }
+
         // 有模組需要懺悔龍，但遊戲沒裝。回傳 0 = 去官網了、1 = 不管它、2 = 取消
         int AskRgon(List<Mod> need, string anyway)
         {
@@ -826,9 +906,9 @@ namespace IsaacModManager
             SetHint(L.F("發現懺悔龍裝好了。{0}", RgonNext()));
         }
 
-        static string RgonNext()
+        string RgonNext()
         {
-            return Store.GameRunning() ? L.T("遊戲正開著，要整個關掉，再按「開始遊戲」才會有懺悔龍。") : L.T("管理器不用重開，直接按「開始遊戲」就可以了。");
+            return st.GameRunning() ? L.T("遊戲正開著，要整個關掉，再按「開始遊戲」才會有懺悔龍。") : L.T("管理器不用重開，直接按「開始遊戲」就可以了。");
         }
 
         string Names(List<Mod> l) { return string.Join(L.T("、"), l.Take(4).Select(st.DisplayName)) + (l.Count > 4 ? L.F(" 等 {0} 個", l.Count) : ""); }
@@ -951,7 +1031,7 @@ namespace IsaacModManager
         void DeleteFolder()
         {
             string name = CurFolder();
-            if (name == null || !Dlg.Confirm(this, L.F("刪除資料夾「{0}」？\n裡面的模組會回到「未分類」，模組本身不會被刪除。", name), L.T("刪除資料夾"))) return;
+            if (name == null || !Dlg.Sure(this, L.F("刪除資料夾「{0}」？\n裡面的模組會回到「未分類」，模組本身不會被刪除。", name), L.T("刪除資料夾"))) return;
             st.Settings.Folders.Remove(name);
             foreach (var k in st.Settings.Assign.Keys.ToList()) if (st.Settings.Assign[k] == name) st.Settings.Assign.Remove(k);
             SafeSaveSettings();
@@ -1105,15 +1185,31 @@ namespace IsaacModManager
         static void OpenWorkshop(string id)
         {
             if (id == null || !Regex.IsMatch(id, "^[0-9]+$")) return;
-            try { Process.Start("steam://url/CommunityFilePage/" + id); }
-            catch { try { Process.Start("https://steamcommunity.com/sharedfiles/filedetails/?id=" + id); } catch { } }
+            try { StartProc("steam://url/CommunityFilePage/" + id, ""); }
+            catch { try { StartProc("https://steamcommunity.com/sharedfiles/filedetails/?id=" + id, ""); } catch { } }
         }
 
         // ---------- 右邊資訊 ----------
 
+        // 一個模組都沒有：每顆按鈕都是針對某個模組的，全部收起來，換成怎麼開始
+        void ShowNothing()
+        {
+            var old = pic.Image;
+            pic.Image = null;
+            if (old != null) old.Dispose();
+            picFor = infoSig = null;
+            lblName.Show(L.T("還沒有模組"));
+            lblSub.Show("");
+            foreach (var b in new[] { bConfig, bFixDeps, bRgon, bGetMissing, bOpenDir, bWorkshop, bCustom, bOptional }) b.Visible = false;
+            bShop.Visible = true;
+            info.Text = L.F("到 Steam 工作坊訂閱想要的模組，等 Steam 下載好，再開一次遊戲，模組就會出現在這裡。\n\n自己做的模組，把資料夾放進這裡就可以：\n{0}", st.ModsDir);
+        }
+
         void ShowDetails(Mod m)
         {
             detailMod = m;
+            bShop.Visible = false;
+            bOpenDir.Visible = bCustom.Visible = true;
             string pk = m.Folder + "|" + m.ThumbFile;
             if (picFor != pk)
             {
@@ -1234,7 +1330,7 @@ namespace IsaacModManager
         void GetMissing()
         {
             foreach (var r in st.ReqsOf(detailMod).Where(x => x.Bad && x.State == 2).Take(5)) OpenWorkshop(r.Id);
-            SetHint(L.T("訂閱完、等 Steam 下載好，切回這個視窗就會自動出現。"));
+            SetHint(L.T("訂閱後等 Steam 下載好，再開一次遊戲，模組就會出現在這裡。"));
         }
 
         void EditOptional(Mod m)
@@ -1243,7 +1339,7 @@ namespace IsaacModManager
             if (reqs == null || reqs.Count == 0) return;
             using (var f = Dlg.Shell(L.F("可選前置 — {0}", st.DisplayName(m))))
             {
-                var tl = new TableLayoutPanel { AutoSize = true, ColumnCount = 1 };
+                var tl = Dlg.Stack();
                 tl.Controls.Add(new Label { AutoSize = true, UseMnemonic = false, MaximumSize = new Size(Px(440), 0), Margin = Padding.Empty, Text = L.T("勾起來的前置會當成「可選」：照樣顯示，\n但沒開也不會警告，也不會被自動開啟。") });
                 var box = new Panel { Width = Px(440), Padding = new Padding(Px(10), Px(8), Px(4), Px(8)), Margin = new Padding(0, Px(12), 0, 0), Tag = "panel" };
                 var clb = new CheckedListBox { CheckOnClick = true, BorderStyle = BorderStyle.None, Dock = DockStyle.Fill, IntegralHeight = false };
@@ -1342,11 +1438,11 @@ namespace IsaacModManager
             foreach (var p in st.Presets.presets.OrderBy(p => p.Name == Store.AutoBackupName))
             {
                 var x = p;
-                menu.Items.Add(new ToolStripMenuItem((L.F("{0}　（{1} 個）", L.T(p.Name), p.Mods.Count)).Replace("&", "&&"), null, (s, e) =>
+                menu.Items.Add(new ToolStripMenuItem((L.F("{0}　（{1} 個）", Store.NameOf(p.Name), p.Mods.Count)).Replace("&", "&&"), null, (s, e) =>
                 {
                     curPreset = x.Name;
                     UpdateCounts();
-                    SetHint(st.IsCurrent(x) ? L.F("現在就是「{0}」。", L.T(x.Name)) : L.F("選了「{0}」：{1}。按「切換成這個組合」就會套用。", L.T(x.Name), Diff(x)));
+                    SetHint(st.IsCurrent(x) ? L.F("現在就是「{0}」。", Store.NameOf(x.Name)) : L.F("選了「{0}」：{1}。按「切換成這個組合」就會套用。", Store.NameOf(x.Name), Diff(x.Name == Store.AutoBackupName ? st.UndoTarget() : x)));
                 }) { Checked = st.IsCurrent(p) });
             }
             if (menu.Items.Count == 0) menu.Items.Add(Item(L.T("還沒有組合。先選好模組，再按「存成新組合…」"), () => { }, false));
@@ -1356,7 +1452,9 @@ namespace IsaacModManager
         string Diff(Preset p)
         {
             var set = new HashSet<string>(p.Mods, StringComparer.OrdinalIgnoreCase);
-            return L.F("會開啟 {0} 個、關閉 {1} 個", st.Mods.Count(m => !m.OnDisk && set.Contains(m.Folder)), st.Mods.Count(m => m.OnDisk && !set.Contains(m.Folder)));
+            int ask = st.NewSince(p).Count(m => m.OnDisk);
+            return L.F("會開啟 {0} 個、關閉 {1} 個", st.Mods.Count(m => !m.OnDisk && set.Contains(m.Folder)), st.Mods.Count(m => m.OnDisk && !set.Contains(m.Folder)) - ask)
+                + (ask > 0 ? L.F("，後來才加入的 {0} 個會先問你", ask) : "");
         }
 
         ContextMenuStrip PresetMenu()
@@ -1371,44 +1469,84 @@ namespace IsaacModManager
                 Item(L.T("建立桌面捷徑（點兩下就切換成這個組合）"), () => MakePresetShortcut(SelectedPreset().Name), has));
         }
 
+        Dictionary<string, bool> Ticks() { return st.Mods.ToDictionary(m => m.Folder, m => m.Want); }
+
+        void SetTicks(Dictionary<string, bool> was)
+        {
+            foreach (var m in st.Mods) { bool w; m.Want = was.TryGetValue(m.Folder, out w) ? w : m.OnDisk; }
+            RefreshList();
+        }
+
+        // 存好組合之後才加入的模組：組合裡沒有它們，直接切換會默默關掉，所以先問。回傳 0 = 加進組合、1 = 關掉、2 = 取消
+        internal static int AskNew(IWin32Window owner, Store st, Preset p, List<Mod> fresh)
+        {
+            if (fresh.Count == 0) return 1;
+            return Dlg.Choose(owner, L.F("存好「{0}」之後才加入的 {1} 個模組現在開著：\n\n{2}\n\n要加進這個組合嗎？", p.Name, fresh.Count, Lines(fresh.Select(m => "・" + st.DisplayName(m)).ToList())),
+                L.T("加進組合，繼續開著"), L.T("不加，關掉它們"), L.T("取消"));
+        }
+
         void LoadSelectedPreset(bool apply)
         {
             SyncNow();
             var p = SelectedPreset();
             if (p == null) return;
-            var before = st.Mods.ToDictionary(m => m.Folder, m => m.Want);
-            int missing = st.LoadPresetInto(p);
+            string name = p.Name, shown = Store.NameOf(name);
+            bool undo = name == Store.AutoBackupName;
+            var was = Ticks();
+
+            // 正在調、還沒套用的勾選會被蓋掉
+            int chg = st.ChangedCount();
+            if (chg > 0 && !st.IsTicked(p))
+            {
+                int a = Dlg.Careful(this, L.F("還有 {0} 個變更沒套用，換成「{1}」會放棄它們。", chg, shown), L.T("放棄並切換"), L.T("先存成新組合…"), L.T("取消"));
+                if (a == 1 && !SaveNewPreset()) return;
+                if (a == 2) { SetHint(L.T("沒有切換。")); return; }
+                curPreset = name;
+                if ((p = SelectedPreset()) == null) return;
+                foreach (var m in st.Mods) m.Want = m.OnDisk;
+            }
+
+            var fresh = undo ? new List<Mod>() : st.NewSince(p).Where(m => m.Want).ToList();
+            int add = AskNew(this, st, p, fresh);
+            if (add == 2) { SetTicks(was); SetHint(L.T("沒有切換。")); return; }
+            int missing = st.LoadPresetInto(undo ? st.UndoTarget() : add == 0 ? new Preset { Name = name, Mods = p.Mods.Concat(fresh.Select(m => m.Folder)).ToList() } : p);
             string extra = missing > 0 ? L.F("（其中 {0} 個模組已經不在 mods 資料夾）", missing) : "";
             RefreshList();
-            if (!apply) SetHint(L.F("已載入「{0}」{1}，按「套用變更」才會真的改。", L.T(p.Name), extra));
-            else if (st.ChangedCount() == 0) SetHint(L.F("現在的狀態已經跟「{0}」一樣了。{1}", L.T(p.Name), extra));
-            else if (DoApply()) SetHint(L.F("已切換成「{0}」。{1}{2}", L.T(p.Name), extra, lblHint.Text));
-            else
+            bool same = st.ChangedCount() == 0;
+            if (apply && !same && !DoApply())
             {
-                // 中途取消：把勾選還原成切換前的樣子
-                foreach (var m in st.Mods) { bool w; m.Want = before.TryGetValue(m.Folder, out w) ? w : m.OnDisk; }
-                RefreshList();
+                // 中途取消，或一個都沒改成功：把勾選還原成切換前的樣子
+                SetTicks(was);
                 SetHint(L.T("沒有切換。"));
+                return;
             }
+            string did = lblHint.Text;
+            TryPresets(() => st.SettleNew(name, fresh, add == 0));
+            UpdateCounts();
+            if (!apply) SetHint(L.F("已載入「{0}」{1}，按「套用變更」才會真的改。", shown, extra));
+            else if (same) SetHint(L.F("現在的狀態已經跟「{0}」一樣了。{1}", shown, extra));
+            else if (applyErrors > 0) SetHint(L.F("沒有完全切換成「{0}」：還有 {1} 個沒改成功。", shown, applyErrors));
+            else SetHint(L.F("已切換成「{0}」。{1}{2}", shown, extra, did));
         }
 
-        void SaveNewPreset()
+        // 回傳 false 代表沒有存（取消或存檔失敗）
+        bool SaveNewPreset()
         {
             st.RefreshPresets();
             var r = Dlg.Ask(this, L.T("存成新組合"), new[] { L.F("幫這個組合取個名字（會存目前勾選的 {0} 個模組）：", st.Mods.Count(m => m.Want)) }, new[] { "" });
-            if (r == null || r[0] == "") return;
-            if (r[0] == Store.AutoBackupName) { Dlg.Tell(this, L.T("這個名字是自動備份在用的，換一個吧。")); return; }
-            if (st.FindPreset(r[0]) != null && !Dlg.Confirm(this, L.F("已經有叫「{0}」的組合了，要覆蓋嗎？", r[0]), L.T("覆蓋"))) return;
-            StorePreset(r[0]);
+            if (r == null || r[0] == "") return false;
+            if (r[0] == Store.AutoBackupName) { Dlg.Tell(this, L.T("這個名字是自動備份在用的，換一個吧。")); return false; }
+            if (st.FindPreset(r[0]) != null && !Dlg.Confirm(this, L.F("已經有叫「{0}」的組合了，要覆蓋嗎？", r[0]), L.T("覆蓋"))) return false;
+            return StorePreset(r[0]);
         }
 
-        void StorePreset(string name)
+        bool StorePreset(string name)
         {
-            st.SetPreset(name, st.Mods.Where(m => m.Want).Select(m => m.Folder).ToList());
-            if (!SafeSavePresets()) return;
+            if (!TryPresets(() => st.EditPresets(() => st.SetPreset(name, st.Mods.Where(m => m.Want).Select(m => m.Folder).ToList())))) return false;
             curPreset = name;
             UpdateCounts();
             SetHint(L.F("已存好組合「{0}」（{1} 個模組）。", name, st.Mods.Count(m => m.Want)));
+            return true;
         }
 
         void OverwritePreset()
@@ -1424,15 +1562,14 @@ namespace IsaacModManager
             var r = Dlg.Ask(this, L.T("重新命名組合"), new[] { L.T("新的名字：") }, new[] { p.Name });
             if (r == null || r[0] == "" || r[0] == p.Name) return;
             if (st.FindPreset(r[0]) != null || r[0] == Store.AutoBackupName) { Dlg.Tell(this, L.F("已經有叫「{0}」的組合了。", r[0])); return; }
-            string old = p.Name;
-            p.Name = r[0];
-            if (!SafeSavePresets()) return;
-            curPreset = p.Name;
+            string old = p.Name, now = r[0];
+            if (!TryPresets(() => st.EditPresets(() => st.FindPreset(old).Name = now))) return;
+            curPreset = now;
             UpdateCounts();
-            SetHint(L.F("已改名成「{0}」。", p.Name));
+            SetHint(L.F("已改名成「{0}」。", now));
             // 桌面捷徑認的是名字，改名後要跟著換，不然會變成「找不到組合」
             string lnk = ShortcutPath(old);
-            if (File.Exists(lnk)) { try { File.Delete(lnk); } catch { } MakePresetShortcut(p.Name); }
+            if (File.Exists(lnk)) { try { File.Delete(lnk); } catch { } MakePresetShortcut(now); }
         }
 
         void DeletePreset()
@@ -1440,9 +1577,9 @@ namespace IsaacModManager
             st.RefreshPresets();
             var p = SelectedPreset();
             string lnk = p == null ? "" : ShortcutPath(p.Name);
-            if (p == null || !Dlg.Confirm(this, L.F("確定要刪除組合「{0}」嗎？\n只刪組合，不會動到模組。{1}", p.Name, File.Exists(lnk) ? L.T("桌面上它的捷徑也會一起移除。") : ""), L.T("刪除組合"))) return;
-            st.Presets.presets.Remove(p);
-            if (!SafeSavePresets()) return;
+            if (p == null || !Dlg.Sure(this, L.F("確定要刪除組合「{0}」嗎？\n只刪組合，不會動到模組。{1}", p.Name, File.Exists(lnk) ? L.T("桌面上它的捷徑也會一起移除。") : ""), L.T("刪除組合"))) return;
+            string name = p.Name;
+            if (!TryPresets(() => st.EditPresets(() => st.Presets.presets.RemoveAll(x => x.Name == name)))) return;
             if (File.Exists(lnk)) try { File.Delete(lnk); } catch { }
             curPreset = null;
             PickDefaultPreset();
@@ -1456,6 +1593,7 @@ namespace IsaacModManager
         {
             var bad = Path.GetInvalidFileNameChars();
             string safe = string.Concat(preset.Select(c => bad.Contains(c) ? '_' : c));
+            if (safe.Length > 120) safe = safe.Substring(0, 120); // Windows 的路徑長度有限
             string dir = ShortcutDir ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             // 換語言之前建立的捷徑，檔名是那時候的語言
             var all = L.All("以撒組合 - {0}.lnk").Select(x => Path.Combine(dir, string.Format(x, safe))).ToList();
@@ -1466,27 +1604,24 @@ namespace IsaacModManager
         {
             try
             {
-                string path = ShortcutPath(name);
-                dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-                dynamic lnk = sh.CreateShortcut(path);
-                lnk.TargetPath = Application.ExecutablePath;
-                lnk.Arguments = "--apply-preset " + Options.Quote(name);
-                lnk.WorkingDirectory = st.ToolDir;
-                string exe = Path.Combine(st.GameDir, "isaac-ng.exe");
-                lnk.IconLocation = (File.Exists(exe) ? exe : Application.ExecutablePath) + ",0";
-                lnk.Description = L.T("切換成以撒模組組合");
-                lnk.Save();
+                string path = ShortcutPath(name), exe = Path.Combine(st.GameDir, "isaac-ng.exe");
+                Shortcut.Create(path, Application.ExecutablePath, "--apply-preset " + Options.Quote(name), st.ToolDir, File.Exists(exe) ? exe : Application.ExecutablePath, L.T("切換成以撒模組組合"));
                 SetHint(L.F("桌面多了「{0}」，點兩下就會直接切換成這個組合。", Path.GetFileNameWithoutExtension(path)));
             }
-            catch (Exception ex) { Dlg.Tell(this, L.F("建立捷徑失敗：{0}", ex.Message)); }
+            catch (Exception ex) { Dlg.Tell(this, L.F("建立捷徑失敗：{0}", Store.Why(ex))); }
         }
 
         // ---------- 套用、復原、開遊戲 ----------
 
+        int applyErrors; // 上次套用有幾個沒改成功
+
+        // 回傳 false 代表什麼都沒改（取消、沒有變更、或全部失敗）
         bool DoApply()
         {
+            applyErrors = 0;
             SyncNow();
             if (st.ChangedCount() == 0) return false;
+            var was = Ticks();
             var off = new List<string>();
             var miss = new List<string>();
             var rgon = st.Mods.Where(m => m.Want && st.LacksRgon(m)).ToList();
@@ -1500,12 +1635,19 @@ namespace IsaacModManager
                 if (a == 2) return false;
                 if (a == 0) st.EnableDepsOf(st.Mods.Where(x => x.Want).ToList());
             }
-            if (miss.Count > 0 && !Dlg.Confirm(this, L.F("這些模組需要的前置你沒有訂閱，開了可能會出錯：\n\n{0}\n\n（選那個模組，再按右邊的「去訂閱缺的前置」）", Lines(miss)), L.T("還是要套用"))) return false;
+            if (miss.Count > 0 && !Dlg.Confirm(this, L.F("這些模組需要的前置你沒有訂閱，開了可能會出錯：\n\n{0}\n\n（選那個模組，再按右邊的「去訂閱缺的前置」）", Lines(miss)), L.T("還是要套用"))) { SetTicks(was); return false; }
             int done;
             var errs = st.Apply(out done);
+            applyErrors = errs.Count;
             RefreshList();
+            if (done == 0)
+            {
+                if (errs.Count > 0) Dlg.Tell(this, L.F("沒有套用任何變更：\n\n{0}", Lines(errs)));
+                SetHint(L.T("沒有套用任何變更。"));
+                return false;
+            }
             if (errs.Count > 0) Dlg.Tell(this, L.F("有 {0} 個沒改成功：\n\n{1}", errs.Count, Lines(errs)));
-            SetHint(L.F("已套用 {0} 個變更。{1}", done, Store.GameRunning() ? L.T("遊戲正開著，要整個關掉再開才會生效。") : L.T("下次開遊戲就會生效。")));
+            SetHint(L.F("已套用 {0} 個變更。{1}", done, errs.Count > 0 ? L.F("還有 {0} 個沒改成功。", errs.Count) : st.GameRunning() ? L.T("遊戲正開著，要整個關掉再開才會生效。") : L.T("下次開遊戲就會生效。")));
             return true;
         }
 
@@ -1518,11 +1660,13 @@ namespace IsaacModManager
         void Undo()
         {
             SyncNow();
-            var p = st.FindPreset(Store.AutoBackupName);
+            var p = st.UndoTarget();
             if (p == null || !Dlg.Confirm(this, L.F("要回到上次套用之前的狀態嗎？\n{0}。\n（復原之後再按一次，就會變回現在這樣）", Diff(p)), L.T("復原"))) return;
-            st.LoadPresetInto(new Preset { Name = p.Name, Mods = p.Mods.ToList() });
-            if (DoApply()) SetHint(L.F("已復原。{0}", lblHint.Text));
-            else Restyle();
+            var was = Ticks();
+            st.LoadPresetInto(p);
+            if (!DoApply()) { SetTicks(was); SetHint(L.T("沒有復原。")); }
+            else if (applyErrors > 0) SetHint(L.F("沒有完全復原：還有 {0} 個沒改成功。", applyErrors));
+            else SetHint(L.F("已復原。{0}", lblHint.Text));
         }
 
         ContextMenuStrip ToolsMenu()
@@ -1577,7 +1721,7 @@ namespace IsaacModManager
             string was = st.Settings.Lang;
             st.Settings.Lang = c;
             try { st.SaveSettings(); }
-            catch (Exception ex) { st.Settings.Lang = was; Dlg.Tell(this, L.F("設定存檔失敗：{0}", ex.Message)); return; }
+            catch (Exception ex) { st.Settings.Lang = was; Dlg.Tell(this, L.F("設定存檔失敗：{0}", Store.Why(ex))); return; }
             Restart = true;
             Close();
         }
@@ -1594,7 +1738,7 @@ namespace IsaacModManager
         void Reload()
         {
             int chg = st.ChangedCount();
-            if (chg > 0 && !Dlg.Confirm(this, L.F("還有 {0} 個變更沒套用，重新讀取會放棄它們。", chg), L.T("放棄並重新讀取"))) return;
+            if (chg > 0 && !Dlg.Sure(this, L.F("還有 {0} 個變更沒套用，重新讀取會放棄它們。", chg), L.T("放棄並重新讀取"))) return;
             targets.Clear();
             st.LoadMods();
             AfterReload();
@@ -1707,11 +1851,17 @@ namespace IsaacModManager
         void OnClosing(object sender, FormClosingEventArgs e)
         {
             int chg = st.ChangedCount();
-            if (chg > 0 && e.CloseReason == CloseReason.UserClosing && !Dlg.Confirm(this, L.F("還有 {0} 個變更沒套用，要直接關閉嗎？", chg), L.En ? "Close" : L.T("關閉"))) { e.Cancel = true; return; }
+            if (chg > 0 && e.CloseReason == CloseReason.UserClosing)
+            {
+                int a = Dlg.Choose(this, L.F("還有 {0} 個變更沒套用。", chg), L.T("套用後關閉"), L.T("不套用，直接關閉"), L.T("取消"));
+                if (a == 2 || a == 0 && (!DoApply() || st.ChangedCount() > 0)) { e.Cancel = true; return; }
+            }
             st.Settings.Maximized = WindowState == FormWindowState.Maximized;
             var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             st.Settings.WindowWidth = b.Width;
             st.Settings.WindowHeight = b.Height;
+            st.Settings.WindowX = b.X;
+            st.Settings.WindowY = b.Y;
             SafeSaveSettings();
             if (depsDirty) try { st.SaveDeps(); } catch { }
             if (playTimer != null) { playTimer.Dispose(); playTimer = null; Launcher.Unpin(); }

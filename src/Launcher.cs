@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace IsaacModManager
@@ -16,6 +17,7 @@ namespace IsaacModManager
     static class Launcher
     {
         public static string ProcName = "REPENTOGONLauncher"; // 測試時會換掉，才不會碰到使用者開著的那個
+        public static Func<string, bool> Mine = p => true;    // 這個檔案是不是在管理器管的那份遊戲裡（主視窗會設定）
         const string ButtonText = "Launch game";
 
         delegate bool EnumProc(IntPtr h, IntPtr l);
@@ -51,8 +53,23 @@ namespace IsaacModManager
         static HashSet<uint> Pids()
         {
             var r = new HashSet<uint>();
-            foreach (var p in Process.GetProcessesByName(ProcName)) { r.Add((uint)p.Id); p.Dispose(); }
+            foreach (var p in Process.GetProcessesByName(ProcName)) using (p) if (Ours(p.Id)) r.Add((uint)p.Id);
             return r;
+        }
+
+        // 開著的啟動器是給另一份以撒用的
+        public static bool Foreign()
+        {
+            bool found = false;
+            foreach (var p in Process.GetProcessesByName(ProcName)) using (p) found |= !Ours(p.Id);
+            return found;
+        }
+
+        // 啟動器可以指定要開哪一份遊戲（--isaac="…"）。指定了別份的不能去按，不然會開錯遊戲
+        static bool Ours(int pid)
+        {
+            var x = Regex.Match(Proc.ArgsOf(pid) ?? "", "--isaac[= ]+(?:\"([^\"]+)\"|(\\S.*?\\.exe))", RegexOptions.IgnoreCase);
+            return !x.Success || Mine(x.Groups[1].Success ? x.Groups[1].Value : x.Groups[2].Value);
         }
 
         public static State Look()
@@ -125,9 +142,7 @@ namespace IsaacModManager
         // 開著的啟動器放在哪裡
         public static string RunningPath()
         {
-            foreach (var p in Process.GetProcessesByName(ProcName))
-                using (p) try { return p.MainModule.FileName; } catch { }
-            return null;
+            return Pids().Select(p => Proc.PathOf((int)p)).FirstOrDefault(p => !string.IsNullOrEmpty(p));
         }
     }
 
@@ -147,7 +162,9 @@ namespace IsaacModManager
         void Play()
         {
             if (playTimer != null) return;
-            if (Store.GameRunning()) { Dlg.Tell(this, L.T("遊戲已經開著了。\n改過模組的話，要先把遊戲整個關掉再開。")); return; }
+            if (st.GameRunning()) { Dlg.Tell(this, L.T("遊戲已經開著了。\n改過模組的話，要先把遊戲整個關掉再開。")); return; }
+            string other = st.OtherGame();
+            if (other != null && Dlg.Choose(this, L.F("另一份以撒正開著：\n{0}\n\nSteam 可能不會讓你同時開第二份。", other), L.T("照樣開始"), L.T("取消")) == 1) return;
             if (st.ChangedCount() > 0)
             {
                 int a = Dlg.Choose(this, L.F("還有 {0} 個變更沒套用。", st.ChangedCount()), L.T("套用後開始遊戲"), L.T("不套用，直接開始"), L.T("取消"));
@@ -156,7 +173,9 @@ namespace IsaacModManager
             if (AskRgon(st.Mods.Where(m => m.OnDisk && st.LacksRgon(m)).ToList(), L.T("照樣開原版")) != 1) return;
             try
             {
-                if (!Launcher.Look().Running && !StartLauncher()) return;
+                bool open = Launcher.Look().Running;
+                if (!open && Launcher.Foreign()) { Dlg.Tell(this, L.T("開著的懺悔龍啟動器是給另一份以撒用的。\n請先把它關掉，再按一次「開始遊戲」。")); return; }
+                if (!open && !StartLauncher()) return;
                 WatchLauncher();
             }
             catch (Exception ex) { StopPlay(L.F("沒辦法開始遊戲：{0}", ex.Message)); }
@@ -177,7 +196,19 @@ namespace IsaacModManager
                 SetHint(L.T("正在請 Steam 開啟遊戲…"));
                 return false;
             }
-            if (known == null || !File.Exists(known)) known = st.Settings.NoLauncher ? null : Locate.LauncherNearby(st.GameDir);
+            if (known == null || !File.Exists(known))
+            {
+                known = null;
+                // 自己找到的先問一次，不要直接執行使用者沒指定過的程式
+                string near = st.Settings.NoLauncher ? null : Locate.LauncherNearby(st.GameDir);
+                if (near != null)
+                {
+                    int a = Dlg.Choose(this, L.F("找到懺悔龍啟動器：\n{0}\n\n以後按「開始遊戲」都用它開嗎？", near), L.T("用它開"), L.T("指定別的…"), L.T("取消"));
+                    if (a == 2 || a == 1 && !PickLauncher()) return false;
+                    if (a == 0) { st.Settings.LauncherPath = near; SafeSaveSettings(); }
+                    known = st.Settings.LauncherPath;
+                }
+            }
             if (known == null && !st.Settings.NoLauncher)
             {
                 string why = inSteam != null ? L.F("Steam 啟動選項指定的懺悔龍啟動器不見了：\n{0}", inSteam) : L.F("找不到懺悔龍啟動器（{0}）。", Locate.LauncherExe);
@@ -228,7 +259,7 @@ namespace IsaacModManager
             {
                 try
                 {
-                    if (Store.GameRunning()) { StopPlay(L.T("遊戲開始了。")); return; }
+                    if (st.GameRunning()) { StopPlay(L.T("遊戲開始了。")); return; }
                     var l = Launcher.Look();
                     if (Environment.TickCount - start > playLimit)
                     {

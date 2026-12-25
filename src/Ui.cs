@@ -20,6 +20,9 @@ namespace IsaacModManager
         [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, int flags);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+        public struct RECT { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] public static extern int SetWindowTheme(IntPtr h, string app, string id);
         [DllImport("uxtheme.dll", EntryPoint = "#135")] public static extern int SetPreferredAppMode(int mode);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
@@ -80,7 +83,8 @@ namespace IsaacModManager
                 c.BackColor = c is CopyText ? Bg : Panel; c.ForeColor = (c.Tag as string) == "sub" ? Sub : Text;
             }
             else if (c is SplitContainer || c is Panel) { c.BackColor = Color.Empty; c.ForeColor = Color.Empty; }
-            if (c is TextBoxBase || c is ListView || c is TreeView || c is CheckedListBox || c is ScrollBar)
+            var sc = c as ScrollableControl;
+            if (c is TextBoxBase || c is ListView || c is TreeView || c is CheckedListBox || c is ScrollBar || sc != null && sc.AutoScroll)
             {
                 c.HandleCreated -= OnHandle; c.HandleCreated += OnHandle;
                 Scrollbars(c);
@@ -219,7 +223,6 @@ namespace IsaacModManager
         }
     }
 
-    // 有圓角外框的輸入框
     // 看起來像一般文字，但可以用滑鼠選取、複製
     public class CopyText : TextBox
     {
@@ -250,6 +253,7 @@ namespace IsaacModManager
         }
     }
 
+    // 有圓角外框的輸入框
     public class SearchBox : Panel
     {
         public readonly TextBox Box = new TextBox { BorderStyle = BorderStyle.None };
@@ -288,6 +292,38 @@ namespace IsaacModManager
     public class SmoothList : ListView
     {
         public SmoothList() { SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true); }
+
+        // 要照 Windows 的寫法分成兩層，64 位元時中間才會有正確的空格
+        [StructLayout(LayoutKind.Sequential)] struct NotifyHeader { public IntPtr From, Id; public int Code; }
+        [StructLayout(LayoutKind.Sequential)] struct CustomDraw { public NotifyHeader Head; public int Stage; public IntPtr Dc; }
+
+        // 深色主題下，Windows 會在最後一列下面的空白處畫出欄位的分隔線。等它畫完，再把那塊空白塗回底色
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg != 0x204E) return; // WM_REFLECT + WM_NOTIFY
+            var d = (CustomDraw)Marshal.PtrToStructure(m.LParam, typeof(CustomDraw));
+            if (d.Head.Code != -12 || d.Head.From != Handle) return; // NM_CUSTOMDRAW
+            if (d.Stage == 1) m.Result = (IntPtr)(m.Result.ToInt64() | 0x10); // 開始畫：請它畫完再通知一次
+            else if (d.Stage == 2)
+            {
+                int y = Math.Max(HeaderHeight, Items.Count == 0 ? 0 : Items[Items.Count - 1].Bounds.Bottom);
+                if (y < ClientSize.Height)
+                    using (var g = Graphics.FromHdc(d.Dc))
+                    using (var b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, y, ClientSize.Width, ClientSize.Height - y);
+            }
+        }
+
+        // 標題列有多高
+        public int HeaderHeight
+        {
+            get
+            {
+                Native.RECT r;
+                IntPtr h = Native.SendMessage(Handle, 0x101F, IntPtr.Zero, IntPtr.Zero); // LVM_GETHEADER
+                return h != IntPtr.Zero && Native.GetWindowRect(h, out r) ? r.Bottom - r.Top : 0;
+            }
+        }
     }
 
     public class SmoothTree : TreeView
@@ -450,6 +486,7 @@ namespace IsaacModManager
         public static Font Font;
         public static float S = 1;
         public static Func<string, string[], int> Auto; // 測試用：不跳視窗，直接回答
+        public static Func<string, string[]> AutoText; // 測試用：輸入框直接填好
 
         public static int Px(double v) { return (int)Math.Round(v * S); }
 
@@ -478,6 +515,9 @@ namespace IsaacModManager
             return f;
         }
 
+        // 由上往下排。要設成可以縮小，不然預設至少 100 點高，短訊息的按鈕下面會空一截
+        public static TableLayoutPanel Stack() { return new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1 }; }
+
         public static FlowLayoutPanel Row(params Control[] rightToLeft)
         {
             var fl = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, Px(16), 0, 0) };
@@ -485,15 +525,44 @@ namespace IsaacModManager
             return fl;
         }
 
+        // 視窗所在螢幕扣掉工作列之後的範圍（測試時會換掉，模擬小螢幕）
+        public static Func<IWin32Window, Rectangle> Area = owner =>
+        {
+            var c = owner as Control;
+            return (c == null ? Screen.PrimaryScreen : Screen.FromControl(c)).WorkingArea;
+        };
+
+        // 視窗不能比螢幕大，不然小螢幕或放大 150% 時，最下面的按鈕會跑到畫面外
+        public static void Fit(Form f, Rectangle area)
+        {
+            f.MinimumSize = new Size(Math.Min(f.MinimumSize.Width, area.Width), Math.Min(f.MinimumSize.Height, area.Height));
+            f.Size = new Size(Math.Min(f.Width, area.Width), Math.Min(f.Height, area.Height));
+        }
+
         // 回傳按了第幾個按鈕；關掉視窗或按 Esc 算最後一個（所以最後一個要放「取消」）
-        public static int Choose(IWin32Window owner, string text, params string[] buttons)
+        public static int Choose(IWin32Window owner, string text, params string[] buttons) { return Show(owner, text, false, buttons); }
+
+        // 會弄丟東西的用這個：按 Enter 預設是最後一個（取消），免得手滑
+        public static int Careful(IWin32Window owner, string text, params string[] buttons) { return Show(owner, text, true, buttons); }
+
+        static int Show(IWin32Window owner, string text, bool careful, string[] buttons)
         {
             if (Auto != null) return Auto(text, buttons);
             using (var f = Shell(L.T("以撒模組管理器")))
             {
                 int res = buttons.Length - 1;
-                var tl = new TableLayoutPanel { AutoSize = true, ColumnCount = 1 };
-                tl.Controls.Add(new Label { Text = text, AutoSize = true, MaximumSize = new Size(Px(560), 0), MinimumSize = new Size(Px(260), 0), UseMnemonic = false, Margin = Padding.Empty });
+                var tl = Stack();
+                var lab = new Label { Text = text, Font = Font, AutoSize = true, MaximumSize = new Size(Px(560), 0), MinimumSize = new Size(Px(260), 0), UseMnemonic = false, Margin = Padding.Empty };
+                var size = lab.GetPreferredSize(new Size(Px(560), 0));
+                int room = Area(owner).Height - Px(170); // 扣掉標題列、按鈕和留白
+                if (size.Height <= room) tl.Controls.Add(lab);
+                else
+                {
+                    // 字太多、螢幕放不下：文字自己捲動，按鈕一定看得到
+                    var sc = new Panel { AutoScroll = true, Size = new Size(size.Width + SystemInformation.VerticalScrollBarWidth + Px(8), room), Margin = Padding.Empty };
+                    sc.Controls.Add(lab);
+                    tl.Controls.Add(sc);
+                }
                 var bs = buttons.Select((b, i) =>
                 {
                     var x = Button(b, i == 0 ? Look.Primary : Look.Normal);
@@ -503,8 +572,7 @@ namespace IsaacModManager
                 }).ToArray();
                 tl.Controls.Add(Row(bs.Reverse().ToArray()));
                 f.Controls.Add(tl);
-                // 刪除類的對話框，按 Enter 預設是「取消」，免得手滑
-                var def = buttons[0].StartsWith(L.T("刪除")) ? bs[bs.Length - 1] : bs[0];
+                var def = careful ? bs[bs.Length - 1] : bs[0];
                 f.AcceptButton = def;
                 f.CancelButton = bs[bs.Length - 1];
                 f.Shown += (s, e) => def.Focus();
@@ -517,6 +585,7 @@ namespace IsaacModManager
 
         public static void Tell(IWin32Window owner, string text) { Choose(owner, text, L.T("知道了")); }
         public static bool Confirm(IWin32Window owner, string text, string yes) { return Choose(owner, text, yes, L.T("取消")) == 0; }
+        public static bool Sure(IWin32Window owner, string text, string yes) { return Careful(owner, text, yes, L.T("取消")) == 0; }
 
         // 第一次啟動時選語言。直接關掉就回傳 null，這次先用 guess，下次再問
         public static string PickLang(string guess)
@@ -528,7 +597,7 @@ namespace IsaacModManager
             using (var f = Shell("Isaac Mod Manager"))
             {
                 string res = null;
-                var tl = new TableLayoutPanel { AutoSize = true, ColumnCount = 1 };
+                var tl = Stack();
                 tl.Controls.Add(new Label { Text = text, AutoSize = true, MinimumSize = new Size(Px(300), 0), TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(0, 0, 0, Px(12)) });
                 for (int i = 0; i < order.Length; i++)
                 {
@@ -556,9 +625,10 @@ namespace IsaacModManager
 
         public static string[] Ask(IWin32Window owner, string title, string[] prompts, string[] defs)
         {
+            if (AutoText != null) return AutoText(title);
             using (var f = Shell(title))
             {
-                var tl = new TableLayoutPanel { AutoSize = true, ColumnCount = 1 };
+                var tl = Stack();
                 var boxes = new SearchBox[prompts.Length];
                 for (int i = 0; i < prompts.Length; i++)
                 {

@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -20,6 +21,7 @@ namespace IsaacModManager
     {
         public string Name { get; set; }
         public List<string> Mods { get; set; }
+        public List<string> Known { get; set; } // 存這個組合時就有的所有模組。不在裡面的是後來才加入的，切換時要先問
     }
 
     public class PresetFile
@@ -52,6 +54,8 @@ namespace IsaacModManager
         public List<string> Order { get; set; } // 自訂順序（模組資料夾）
         public int WindowWidth { get; set; }
         public int WindowHeight { get; set; }
+        public int? WindowX { get; set; } // 上次的位置；沒有就放在螢幕中間
+        public int? WindowY { get; set; }
         public bool Maximized { get; set; }
     }
 
@@ -107,6 +111,14 @@ namespace IsaacModManager
         public const string RgonId = "3127536138";
         public const string AutoBackupName = "（自動備份）上次套用前";
         public const string NewMark = "新加入";
+
+        // 工作坊模組的資料夾結尾是「_工作坊編號」（以撒的都是 9 位數以上）。位數太少的多半是自己加的日期，例如「備份_20261225」
+        static readonly Regex reTail = new Regex(@"_(\d{9,11})$", RegexOptions.CultureInvariant);
+        public static string IdOf(string folder) { var m = reTail.Match(folder); return m.Success ? m.Groups[1].Value : null; }
+        public static string BaseOf(string folder) { return reTail.Replace(folder, ""); }
+
+        // 畫面上顯示的組合名稱：只有自動備份要翻譯，使用者自己取的一個字都不動
+        public static string NameOf(string preset) { return preset == AutoBackupName ? L.T(preset) : preset; }
 
         public string ToolDir, GameDir, ModsDir, CacheDir;
         public List<Mod> Mods = new List<Mod>();
@@ -164,6 +176,7 @@ namespace IsaacModManager
                 SetGame(g);
             }
             LoadMods();
+            FillKnown();
         }
 
         void SetGame(string dir)
@@ -194,15 +207,40 @@ namespace IsaacModManager
             {
                 T o = TryParse<T>(ReadRetry(p));
                 if (o != null) return o;
-                try { File.Copy(p, p + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true); } catch { }
+                SetAside(p);
             }
             if (File.Exists(bak))
             {
                 T o = TryParse<T>(ReadRetry(bak));
-                if (o != null) { LoadWarning = L.F("{0} 壞掉了，已改用上一次的備份。", name); return o; }
+                if (o != null)
+                {
+                    // 馬上補回正式的檔案，不然每次啟動都會再警告一次、再多留一份壞掉的
+                    if (!File.Exists(p)) try { File.Copy(bak, p); } catch { }
+                    Warn(L.F("{0} 壞掉了，已改用上一次的備份。", name));
+                    return o;
+                }
+                SetAside(bak);
             }
-            LoadWarning = L.F("{0} 壞掉了，而且沒有能用的備份，所以從空的開始（壞掉的檔案留在 ModManager 資料夾）。", name);
+            Warn(L.F("{0} 壞掉了，而且沒有能用的備份，所以從空的開始（壞掉的檔案留在 ModManager 資料夾）。", name));
             return new T();
+        }
+
+        void Warn(string s) { LoadWarning = LoadWarning == null ? s : LoadWarning + " " + s; }
+
+        // 存檔最常見的幾種失敗，用看得懂的話說；其他的照系統給的訊息
+        public static string Why(Exception ex)
+        {
+            if (ex is UnauthorizedAccessException) return L.T("沒有權限寫入，或檔案被設成唯讀");
+            int code = System.Runtime.InteropServices.Marshal.GetHRForException(ex) & 0xFFFF;
+            if (ex is IOException && (code == 32 || code == 33)) return L.T("檔案正被別的程式使用");
+            if (ex is IOException && (code == 39 || code == 112)) return L.T("磁碟空間不夠");
+            return ex.Message;
+        }
+
+        // 壞掉的檔案換個名字留著，不刪掉
+        static void SetAside(string p)
+        {
+            try { File.Move(p, p + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)); } catch { }
         }
 
         // 視窗打開之前就要知道語言，所以先單獨讀這一項；讀不到就當作還沒選
@@ -237,17 +275,20 @@ namespace IsaacModManager
         }
 
         // 先寫到暫存檔再一次換掉，舊的留成 .bak；中途當掉也不會剩半個檔案
-        public static void WriteAtomic(string p, string text, string bak)
+        public static void WriteAtomic(string p, string text, string bak) { WriteAtomic(p, new UTF8Encoding(false).GetBytes(text), bak); }
+
+        public static void WriteAtomic(string p, byte[] data, string bak)
         {
             string tmp = p + ".tmp";
-            File.WriteAllText(tmp, text, new UTF8Encoding(false));
+            File.WriteAllBytes(tmp, data);
             if (!File.Exists(p)) { File.Move(tmp, p); return; }
             for (int i = 0; ; i++)
             {
                 try { File.Replace(tmp, p, bak, true); return; }
-                catch (IOException)
+                catch (Exception ex)
                 {
-                    if (i >= 5) { try { File.Delete(tmp); } catch { } throw; }
+                    // 被佔用的話等一下再試；沒有權限再試也沒用。失敗了都不要留下暫存檔
+                    if (i >= 5 || !(ex is IOException)) { try { File.Delete(tmp); } catch { } throw; }
                     Thread.Sleep(80);
                 }
             }
@@ -271,7 +312,14 @@ namespace IsaacModManager
             Presets = Load<PresetFile>("presets.json");
             if (Presets.presets == null) Presets.presets = new List<Preset>();
             Presets.presets.RemoveAll(p => p == null || string.IsNullOrEmpty(p.Name));
-            foreach (var p in Presets.presets) if (p.Mods == null) p.Mods = new List<string>();
+            foreach (var p in Presets.presets) p.Mods = (p.Mods ?? new List<string>()).Where(f => !string.IsNullOrEmpty(f)).ToList();
+        }
+
+        // 3.6.0 以前存的組合沒有記「當時有哪些模組」：在檔案最後一次寫入之前就有的，都當成當時就有
+        void FillKnown()
+        {
+            foreach (var p in Presets.presets.Where(p => p.Known == null))
+                p.Known = Mods.Where(m => m.Added.ToUniversalTime() <= presetsStamp).Select(m => m.Folder).ToList();
         }
 
         // 桌面捷徑可能在管理器開著時改過 presets.json，改之前先拿最新的
@@ -279,10 +327,21 @@ namespace IsaacModManager
         {
             if (PresetsTime() == presetsStamp) return false;
             LoadPresets();
+            FillKnown();
             return true;
         }
 
         public void SavePresets() { Save("presets.json", Presets); presetsStamp = PresetsTime(); }
+
+        // 改組合都走這裡。存不進去就整個還原，不然畫面上說失敗了，下次存檔卻又寫進去
+        public void EditPresets(Action change)
+        {
+            var was = Presets.presets;
+            Presets.presets = was.Select(p => new Preset { Name = p.Name, Mods = p.Mods, Known = p.Known }).ToList();
+            try { change(); SavePresets(); }
+            catch { Presets.presets = was; throw; }
+        }
+
         public void SaveSettings() { Save("settings.json", Settings); }
         public void SaveDeps() { Save("deps.json", Deps); }
 
@@ -305,10 +364,10 @@ namespace IsaacModManager
                 var m = new Mod { Folder = folder, Dir = d };
                 m.OnDisk = !File.Exists(m.Flag);
                 m.Want = m.OnDisk;
-                var mm = Regex.Match(folder, @"_(\d{6,})$");
-                m.IsWorkshopFolder = mm.Success;
+                string id = IdOf(folder);
+                m.IsWorkshopFolder = id != null;
                 ReadMetadata(m);
-                if (m.WorkshopId == null && mm.Success) m.WorkshopId = mm.Groups[1].Value;
+                if (m.WorkshopId == null) m.WorkshopId = id;
                 if (string.IsNullOrWhiteSpace(m.OrigName)) m.OrigName = folder;
                 m.ThumbFile = FindThumb(m);
                 ReadDates(m, steamTimes);
@@ -574,10 +633,10 @@ namespace IsaacModManager
         {
             string s;
             if (Settings.CustomNames.TryGetValue(folder, out s) && !string.IsNullOrWhiteSpace(s)) return s;
-            var id = Regex.Match(folder, @"_(\d{6,})$");
+            string id = IdOf(folder);
             DepEntry e;
-            if (id.Success && Deps.Items.TryGetValue(id.Groups[1].Value, out e) && e != null && !string.IsNullOrWhiteSpace(e.Title)) return e.Title;
-            return id.Success ? folder.Substring(0, id.Index) : folder;
+            if (id != null && Deps.Items.TryGetValue(id, out e) && e != null && !string.IsNullOrWhiteSpace(e.Title)) return e.Title;
+            return BaseOf(folder);
         }
 
         // 資料夾改名後（作者改了資料夾名稱，或只差大小寫），用結尾的工作坊編號認出是同一個，
@@ -586,22 +645,16 @@ namespace IsaacModManager
         {
             var seen = Settings.SeenVersions;
             var keys = seen.Keys.Concat(Settings.Assign.Keys).Concat(Settings.CustomNames.Keys).Concat(Settings.Notes.Keys).Concat(Settings.OptionalReqs.Keys)
-                .Concat(Settings.Order ?? new List<string>()).Concat(Presets.presets.SelectMany(p => p.Mods)).Where(k => k != null).Distinct();
+                .Concat(Settings.Order ?? new List<string>()).Concat(Presets.presets.SelectMany(p => p.Mods.Concat(p.Known ?? new List<string>()))).Where(k => k != null).Distinct();
             string tail = m.IsWorkshopFolder ? m.Folder.Substring(m.Folder.LastIndexOf('_')) : null;
             var olds = keys.Where(k => k != m.Folder && (k.Equals(m.Folder, StringComparison.OrdinalIgnoreCase) || tail != null && !ByFolder.ContainsKey(k) && k.EndsWith(tail, StringComparison.Ordinal))).ToList();
             if (olds.Count == 0) return true;
 
             var set = new HashSet<string>(olds);
-            var backup = Presets.presets.ToDictionary(p => p, p => p.Mods);
-            bool any = false;
-            foreach (var p in Presets.presets.Where(p => p.Mods.Any(set.Contains)))
-            {
-                p.Mods = p.Mods.Select(f => set.Contains(f) ? m.Folder : f).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                any = true;
-            }
-            if (any)
-                try { SavePresets(); }
-                catch { foreach (var k in backup) k.Key.Mods = k.Value; return false; }
+            Func<List<string>, List<string>> swap = l => l == null ? null : l.Select(f => set.Contains(f) ? m.Folder : f).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (Presets.presets.Any(p => p.Mods.Any(set.Contains) || p.Known != null && p.Known.Any(set.Contains)))
+                try { EditPresets(() => { foreach (var p in Presets.presets) { p.Mods = swap(p.Mods); p.Known = swap(p.Known); } }); }
+                catch { return false; }
             foreach (var o in olds)
             {
                 Rename(seen, o, m.Folder);
@@ -634,8 +687,24 @@ namespace IsaacModManager
         public void SetPreset(string name, List<string> mods)
         {
             var p = FindPreset(name);
-            if (p != null) p.Mods = mods;
-            else Presets.presets.Add(new Preset { Name = name, Mods = mods });
+            if (p == null) Presets.presets.Add(p = new Preset { Name = name });
+            p.Mods = mods;
+            p.Known = Mods.Select(m => m.Folder).ToList();
+        }
+
+        // 存好這個組合之後才加入的模組
+        public List<Mod> NewSince(Preset p)
+        {
+            if (p.Known == null) return new List<Mod>();
+            var known = new HashSet<string>(p.Known.Concat(p.Mods), StringComparer.OrdinalIgnoreCase);
+            return Mods.Where(m => !known.Contains(m.Folder)).ToList();
+        }
+
+        // 復原要回到的樣子：上次套用時的狀態，之後才加入的模組照現在這樣，不要順便關掉
+        public Preset UndoTarget()
+        {
+            var p = FindPreset(AutoBackupName);
+            return p == null ? null : new Preset { Name = p.Name, Mods = p.Mods.Concat(NewSince(p).Where(m => m.OnDisk).Select(m => m.Folder)).ToList() };
         }
 
         public int LoadPresetInto(Preset p)
@@ -646,10 +715,32 @@ namespace IsaacModManager
         }
 
         // 現在硬碟上開著的模組，剛好就是這個組合嗎？
-        public bool IsCurrent(Preset p)
+        public bool IsCurrent(Preset p) { return Matches(p, Mods, m => m.OnDisk); }
+
+        // 同上，但後來才加入的模組不算（組合本來就不可能有它們）
+        public bool IsCurrentButNew(Preset p) { return Matches(p, Mods.Except(NewSince(p)), m => m.OnDisk); }
+
+        // 現在的勾選就是這個組合（後來才加入的不算），換過去不會弄丟使用者正在調的東西
+        public bool IsTicked(Preset p) { return Matches(p, Mods.Except(NewSince(p)), m => m.Want); }
+
+        static bool Matches(Preset p, IEnumerable<Mod> mods, Func<Mod, bool> on)
         {
             var set = new HashSet<string>(p.Mods, StringComparer.OrdinalIgnoreCase);
-            return Mods.All(m => m.OnDisk == set.Contains(m.Folder));
+            return mods.All(m => on(m) == set.Contains(m.Folder));
+        }
+
+        // 問過使用者之後，記住後來加入的模組要不要算進這個組合，下次就不用再問
+        public void SettleNew(string name, List<Mod> fresh, bool add)
+        {
+            if (fresh.Count == 0) return;
+            var f = fresh.Select(m => m.Folder).ToList();
+            EditPresets(() =>
+            {
+                var p = FindPreset(name);
+                if (p == null) return;
+                if (add) p.Mods = p.Mods.Concat(f).ToList();
+                p.Known = (p.Known ?? new List<string>()).Concat(f).ToList();
+            });
         }
 
         public int ChangedCount()
@@ -665,9 +756,8 @@ namespace IsaacModManager
             var changed = Mods.Where(m => m.Want != m.OnDisk).ToList();
             if (changed.Count == 0) return errs;
             // 套用前先把「現在硬碟上的狀態」存成自動備份，弄錯了可以載回來。備份存不下來就不要動模組。
-            SetPreset(AutoBackupName, Mods.Where(m => m.OnDisk).Select(m => m.Folder).ToList());
-            try { SavePresets(); }
-            catch (Exception ex) { errs.Add(L.F("自動備份存不下來，所以沒有動任何模組：{0}", ex.Message)); return errs; }
+            try { EditPresets(() => SetPreset(AutoBackupName, Mods.Where(m => m.OnDisk).Select(m => m.Folder).ToList())); }
+            catch (Exception ex) { errs.Add(L.F("自動備份存不下來，所以沒有動任何模組：{0}", Why(ex))); return errs; }
             foreach (var m in changed)
             {
                 try
@@ -683,7 +773,7 @@ namespace IsaacModManager
                 }
                 catch (Exception ex)
                 {
-                    errs.Add(L.F("{0}：{1}", DisplayName(m), ex.Message));
+                    errs.Add(L.F("{0}：{1}", DisplayName(m), Why(ex)));
                 }
             }
             return errs;
@@ -701,7 +791,13 @@ namespace IsaacModManager
         static bool Within(string stamp, double days)
         {
             DateTime t;
-            return stamp != null && DateTime.TryParse(stamp, out t) && (DateTime.Now - t).TotalDays <= days;
+            return TryStamp(stamp, out t) && (DateTime.Now - t).TotalDays <= days;
+        }
+
+        // 我們自己存的時間（2026-12-25T07:43:00）。一定要指定曆法，不然泰國、沙烏地的 Windows 會把年份看成另一種
+        public static bool TryStamp(string s, out DateTime t)
+        {
+            return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out t);
         }
 
         public bool NeedsCheck(Mod m)
@@ -826,11 +922,11 @@ namespace IsaacModManager
             return added;
         }
 
-        // 模組設定存檔的資料夾：遊戲的 data\<模組資料夾去掉工作坊 ID>，裡面有 save1~3.dat
+        // 模組設定存檔的資料夾：遊戲的 data\<metadata.xml 裡的 directory>，裡面有 save1~3.dat。通常等於模組資料夾去掉工作坊 ID
         public string DataDirOf(Mod m)
         {
             string dataRoot = Path.Combine(GameDir, "data");
-            foreach (var n in new[] { Regex.Replace(m.Folder, @"_\d{6,}$", ""), m.DataName, m.Folder })
+            foreach (var n in new[] { m.DataName, BaseOf(m.Folder), m.Folder })
             {
                 // DataName 是模組作者寫的：有怪字元或 ..\ 就不理它，免得指到 data 以外的地方
                 if (string.IsNullOrWhiteSpace(n) || n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || n.Trim('.', ' ') == "") continue;
@@ -842,12 +938,37 @@ namespace IsaacModManager
 
         public static Func<bool> GameTest; // 測試用
 
-        public static bool GameRunning()
+        // 只算這一份遊戲（原版或懺悔龍）。電腦上可能還有另一份以撒正在跑，那個跟這裡的模組、存檔都沒關係
+        public bool GameRunning()
         {
             if (GameTest != null) return GameTest();
-            var ps = Process.GetProcessesByName("isaac-ng");
-            foreach (var p in ps) p.Dispose();
-            return ps.Length > 0;
+            bool found = false;
+            foreach (var p in Process.GetProcessesByName("isaac-ng"))
+                using (p) found |= InGame(Proc.PathOf(p.Id));
+            return found;
+        }
+
+        // 另一份正在跑的以撒放在哪裡；沒有就是 null
+        public string OtherGame()
+        {
+            if (GameTest != null) return null;
+            string found = null;
+            foreach (var p in Process.GetProcessesByName("isaac-ng"))
+                using (p) { string f = Proc.PathOf(p.Id); if (!string.IsNullOrEmpty(f) && !InGame(f)) found = f; }
+            return found;
+        }
+
+        // 這個檔案是不是在這份遊戲的資料夾裡。看不出來（null）就當作是，寧可多擋一次也不要讓存檔被遊戲蓋掉
+        public bool InGame(string file)
+        {
+            if (file == null) return true;
+            // 遊戲放在連結資料夾（mklink /J）裡時，Windows 回報的是真正的位置，所以兩種寫法都要比
+            return Under(GameDir, file) || Under(Proc.RealPath(GameDir), Proc.RealPath(file));
+        }
+
+        static bool Under(string dir, string file)
+        {
+            return file.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
         }
 
         // 記錄檔：太大就從頭開始，不會無限長大

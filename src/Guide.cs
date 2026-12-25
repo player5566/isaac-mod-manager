@@ -346,9 +346,9 @@ namespace IsaacModManager
 
         static bool Section(string line, string folder)
         {
-            var id = Regex.Match(folder, @"_(\d{6,})$");
+            string id = Store.IdOf(folder);
             var names = line.Substring(1, line.Length - 2).ToLowerInvariant().Split(',').Select(x => x.Trim()).ToList();
-            return names.Contains("*") || names.Contains(id.Success ? folder.Substring(0, id.Index) : folder) || id.Success && names.Contains(id.Groups[1].Value);
+            return names.Contains("*") || names.Contains(Store.BaseOf(folder)) || id != null && names.Contains(id);
         }
 
         // 存檔是一串數字的模組：每一格的代號；其他模組回傳 null

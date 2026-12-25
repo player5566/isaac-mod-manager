@@ -33,7 +33,7 @@ namespace IsaacModManager
         {
             DateTime last;
             if (st.Settings.NoUpdateCheck) return false;
-            if (!DateTime.TryParse(st.Settings.LastUpdateCheck, out last)) return true;
+            if (!Store.TryStamp(st.Settings.LastUpdateCheck, out last)) return true;
             double h = (DateTime.Now - last).TotalHours;
             return h >= 20 || h < 0; // 時鐘被調過也照查
         }

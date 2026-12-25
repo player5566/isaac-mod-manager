@@ -510,9 +510,6 @@ not subscribed
 已勾選前置：{0}。記得按「套用變更」。
 Turned on: {0}. Remember to press "Apply changes".
 
-訂閱完、等 Steam 下載好，切回這個視窗就會自動出現。
-After subscribing, wait for Steam to finish downloading and come back here. It will show up by itself.
-
 可選前置 — {0}
 Optional requirements — {0}
 
@@ -774,9 +771,6 @@ The mods folder changed, so the list was updated ({0} mods now). {1}
 有 {0} 個新加入或更新過，看左邊「最近更新」。
 {0} new or updated, see "Recently updated" on the left.
 
-還有 {0} 個變更沒套用，要直接關閉嗎？
-{0} {0|change hasn't|changes haven't} been applied. Close anyway?
-
 讀取模組失敗：\n\n{0}
 Couldn't load the mods:\n\n{0}
 
@@ -821,9 +815,6 @@ Switched to "{0}": {1} mods are on ({2} changed this time).
 
 沒有完全切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。
 Didn't fully switch to "{0}": {1} mods are on ({2} changed this time).
-
-刪除
-Delete
 
 找不到以撒裝在哪裡。打開管理器，它會請你選遊戲資料夾。
 Couldn't find where Isaac is installed. Open the manager and it will ask you for the game folder.
@@ -1008,9 +999,6 @@ badly formed list
 看不懂的值（位置 {0}）
 unreadable value (position {0})
 
-應該是文字
-expected text
-
 （空清單）
 (empty list)
 
@@ -1052,9 +1040,6 @@ Restore backup
 
 儲存
 Save
-
-有改過的設定還沒儲存，要直接關閉嗎？
-Some changes haven't been saved. Close anyway?
 
 放棄並關閉
 Discard and close
@@ -1118,9 +1103,6 @@ No changes.
 
 存檔 {0}　最後修改 {1}
 Save {0}   last changed {1}
-
-有改過的設定還沒儲存，切換存檔會放棄它們。
-Some changes haven't been saved. Switching to another save discards them.
 
 放棄並切換
 Discard and switch
@@ -1385,3 +1367,141 @@ Right Alt
 
 （自動備份）上次套用前
 (Automatic backup) before the last apply
+
+儲存並關閉
+Save and close
+
+有改過的設定還沒儲存，但遊戲正開著，現在不能存。\n想留著的話按「取消」，把遊戲關掉再儲存。
+Some changes haven't been saved, and they can't be saved while the game is running.\nTo keep them, press "Cancel", close the game, then save.
+
+有改過的設定還沒儲存。
+Some changes haven't been saved.
+
+不儲存
+Don't save
+
+儲存並切換
+Save and switch
+
+沒有權限寫入，或檔案被設成唯讀
+no permission to write, or the file is read-only
+
+檔案正被別的程式使用
+another program is using the file
+
+磁碟空間不夠
+not enough disk space
+
+另一份以撒正開著：\n{0}\n\nSteam 可能不會讓你同時開第二份。
+Another copy of Isaac is running:\n{0}\n\nSteam may not let you start a second one.
+
+照樣開始
+Start anyway
+
+開著的懺悔龍啟動器是給另一份以撒用的。\n請先把它關掉，再按一次「開始遊戲」。
+The REPENTOGON launcher that is open belongs to another copy of Isaac.\nClose it first, then press "Start game" again.
+
+找到懺悔龍啟動器：\n{0}\n\n以後按「開始遊戲」都用它開嗎？
+Found a REPENTOGON launcher:\n{0}\n\nUse it from now on when you press "Start game"?
+
+用它開
+Use it
+
+指定別的…
+Choose another…
+
+打開 Steam 工作坊
+Open the Steam Workshop
+
+還沒有模組。\n到 Steam 工作坊訂閱，等它下載好，再開一次遊戲，模組就會出現在這裡。
+No mods yet.\nSubscribe on the Steam Workshop, wait for the download, then start the game once.\nYour mods will show up here.
+
+找不到符合「{0}」的模組。
+No mods match "{0}".
+
+現在只找了選到的分類和篩選，可以改成「全部模組」和「全部」再找。
+Only the selected group and filter were searched. Choose "All mods" and "All" to search everything.
+
+按 Esc 可以清掉搜尋。
+Press Esc to clear the search.
+
+這裡沒有開著的模組。
+No mods here are on.
+
+這裡沒有關著的模組。
+No mods here are off.
+
+這裡沒有還沒套用的變更。
+No changes waiting to be applied here.
+
+最近沒有新加入或更新過的模組。
+No mods were added or updated recently.
+
+開著的模組，前置都沒有問題。
+Every mod that is on has the mods it requires.
+
+沒有本機模組。\n不是從工作坊來的模組會列在這裡。
+No local mods.\nMods that didn't come from the Workshop are listed here.
+
+所有模組都分好類了。
+Every mod is in a folder.
+
+這個資料夾是空的。\n把模組從清單拖到左邊的資料夾上，就會分進來。
+This folder is empty.\nDrag mods from the list onto the folder on the left to put them here.
+
+已打開工作坊。訂閱後要開一次遊戲，模組才會放進 mods 資料夾。
+Opened the Workshop. After subscribing, start the game once so it puts the mods in the mods folder.
+
+還沒有模組
+No mods yet
+
+到 Steam 工作坊訂閱想要的模組，等 Steam 下載好，再開一次遊戲，模組就會出現在這裡。\n\n自己做的模組，把資料夾放進這裡就可以：\n{0}
+Subscribe to the mods you want on the Steam Workshop, wait for Steam to download them, then start the game once. They will show up here.\n\nFor a mod you made yourself, put its folder here:\n{0}
+
+訂閱後等 Steam 下載好，再開一次遊戲，模組就會出現在這裡。
+After subscribing, wait for Steam to finish downloading, then start the game once. The mod will show up here.
+
+，後來才加入的 {0} 個會先問你
+, and asks about {0} added later
+
+存好「{0}」之後才加入的 {1} 個模組現在開著：\n\n{2}\n\n要加進這個組合嗎？
+{1} {1|mod|mods} added after you saved "{0}" {1|is|are} on now:\n\n{2}\n\nAdd {1|it|them} to this preset?
+
+加進組合，繼續開著
+Add and keep on
+
+不加，關掉它們
+Don't add, turn off
+
+還有 {0} 個變更沒套用，換成「{1}」會放棄它們。
+{0} {0|change hasn't|changes haven't} been applied. Switching to "{1}" discards {0|it|them}.
+
+先存成新組合…
+Save as new preset first…
+
+沒有完全切換成「{0}」：還有 {1} 個沒改成功。
+Didn't fully switch to "{0}": {1} {1|mod|mods} couldn't be changed.
+
+沒有套用任何變更：\n\n{0}
+No changes were applied:\n\n{0}
+
+沒有套用任何變更。
+No changes were applied.
+
+還有 {0} 個沒改成功。
+{0} {0|mod|mods} couldn't be changed.
+
+沒有復原。
+Nothing was undone.
+
+沒有完全復原：還有 {0} 個沒改成功。
+Not fully undone: {0} {0|mod|mods} couldn't be changed.
+
+套用後關閉
+Apply and close
+
+不套用，直接關閉
+Close without applying
+
+\n存好組合之後才加入的 {0} 個模組已經關掉。
+\n{0} {0|mod|mods} added after the preset was saved {0|was|were} turned off.

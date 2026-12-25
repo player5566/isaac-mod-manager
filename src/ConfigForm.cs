@@ -292,7 +292,9 @@ namespace IsaacModManager
         {
             Directory.CreateDirectory(BackupDir);
             // 時間到毫秒，同一秒存兩次也不會互相蓋掉
-            System.IO.File.Copy(File, Path.Combine(BackupDir, Prefix + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")), true);
+            string b = Path.Combine(BackupDir, Prefix + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
+            System.IO.File.Copy(File, b, true);
+            System.IO.File.SetAttributes(b, FileAttributes.Normal); // 存檔是唯讀的話，備份不要跟著唯讀，不然以後清不掉
             foreach (var old in Backups().Skip(Keep)) try { System.IO.File.Delete(old); } catch { }
         }
 
@@ -301,16 +303,14 @@ namespace IsaacModManager
         {
             byte[] data = System.IO.File.ReadAllBytes(backup);
             Backup();
-            string tmp = File + ".tmp";
-            System.IO.File.WriteAllBytes(tmp, data);
-            System.IO.File.Replace(tmp, File, null, true);
+            Store.WriteAtomic(File, data, null);
         }
 
         public static string When(string backup)
         {
             DateTime t;
             string s = backup.Substring(backup.LastIndexOf('.') + 1);
-            if (s.Length >= 15 && DateTime.TryParseExact(s.Substring(0, 15), "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) return t.ToString("yyyy/MM/dd HH:mm:ss");
+            if (s.Length >= 15 && DateTime.TryParseExact(s.Substring(0, 15), "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) return t.ToString("yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture);
             return s;
         }
     }
@@ -340,6 +340,7 @@ namespace IsaacModManager
         List<string> files;
         SaveFile save;
         bool dirty, loading;
+        readonly Timer typing = new Timer { Interval = 250 }; // 進階的項目可能有幾千列，打字停一下再找
         // 改過的項目 → 打開視窗時的值
         readonly Dictionary<JNode, string> changed = new Dictionary<JNode, string>();
 
@@ -400,7 +401,7 @@ namespace IsaacModManager
                 IsChanged = n => changed.ContainsKey(n),
                 OnEdit = (h, v) => Edit(h, v),
                 OnUndo = h => { string v; if (changed.TryGetValue(h.Node, out v)) Edit(h, v); },
-                OnReveal = h => { SetMode(true); find.Box.Text = h.Path.Replace(".", " › "); },
+                OnReveal = h => { find.Box.Text = h.Path.Replace(".", " › "); SetMode(true); },
                 OnError = e => SetState(e, true),
                 OnTyping = () => bSave.Enabled = true
             };
@@ -429,24 +430,26 @@ namespace IsaacModManager
             grid.Columns["type"].DefaultCellStyle.ForeColor = Theme.Sub;
 
             Load += (s, e) => split.SplitterDistance = Px(230);
-            find.Box.TextChanged += (s, e) => Fill();
+            typing.Tick += (s, e) => Fill();
+            find.Box.TextChanged += (s, e) => { typing.Stop(); if (advanced) typing.Start(); else Fill(); };
+            FormClosed += (s, e) => typing.Dispose();
             tv.AfterSelect += (s, e) => { if (!loading) Fill(); };
             grid.CurrentCellDirtyStateChanged += (s, e) =>
             {
                 if (grid.CurrentCell is DataGridViewCheckBoxCell) grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
                 else if (grid.IsCurrentCellDirty) bSave.Enabled = true; // 還在打字時就要能按「儲存」
             };
+            ClientSizeChanged += (s, e) => FitTip();
             grid.CellValidating += OnCellValidating;
             grid.CellValueChanged += OnCellValueChanged;
             grid.DataError += (s, e) => { e.ThrowException = false; };
             FormClosing += (s, e) =>
             {
                 // 正在編輯的格子填了不合法的數字時，也要關得掉視窗
-                bool typing = grid.IsCurrentCellDirty;
                 e.Cancel = false;
-                if (typing && !grid.EndEdit()) grid.CancelEdit();
+                if (!EndCell()) grid.CancelEdit();
                 if (!list.EndEdit()) list.CancelEdit();
-                if (dirty && !Dlg.Confirm(this, L.T("有改過的設定還沒儲存，要直接關閉嗎？"), L.T("放棄並關閉"))) e.Cancel = true;
+                e.Cancel = !CanLeave(L.T("儲存並關閉"), L.T("放棄並關閉"));
             };
             KeyPreview = true;
             KeyDown += (s, e) => { if (e.Control && e.KeyCode == Keys.S) { Commit(); e.Handled = e.SuppressKeyPress = true; } };
@@ -456,23 +459,46 @@ namespace IsaacModManager
             LoadFile(files.OrderByDescending(f => File.GetLastWriteTime(f)).First());
         }
 
+        protected override void OnLoad(EventArgs e)
+        {
+            Dlg.Fit(this, Dlg.Area(Owner ?? (Control)this)); // 要在置中之前先縮好
+            base.OnLoad(e);
+        }
+
+        // 還有沒存的修改時先問。回傳 false 代表留在這裡
+        bool CanLeave(string saveText, string dropText)
+        {
+            if (!dirty) return true;
+            if (st.GameRunning()) return Dlg.Careful(this, L.T("有改過的設定還沒儲存，但遊戲正開著，現在不能存。\n想留著的話按「取消」，把遊戲關掉再儲存。"), dropText, L.T("取消")) == 0;
+            int a = Dlg.Choose(this, L.T("有改過的設定還沒儲存。"), saveText, L.T("不儲存"), L.T("取消"));
+            return a == 1 || a == 0 && Commit();
+        }
+
         // ---------- 一般 / 進階 ----------
 
         void SetMode(bool adv)
         {
             if (!list.EndEdit()) list.CancelEdit();
-            if (grid.IsCurrentCellDirty && !grid.EndEdit()) grid.CancelEdit();
+            if (!EndCell()) grid.CancelEdit();
             advanced = adv;
             bAdv.On = adv;
             grid.Visible = adv;
             list.Visible = !adv;
             tip.ForeColor = adv ? Theme.Warn : Theme.Sub;
             string from = adv ? "" : Credit();
-            tip.Height = adv || from != "" ? Px(48) : Px(28);
             tip.Text = adv
                 ? L.T("這裡是模組存檔的全部內容，名稱是作者寫程式用的代號，裡面也混著遊戲進度，看不懂的值不要亂改。\n每次儲存前都會自動備份，可以用「還原備份」換回來。")
                 : L.F("這裡只列出找得到說明的設定，其他的請在遊戲裡調整。要先關掉遊戲才能儲存，改錯了可以用「還原備份」換回來。{0}", from == "" ? "" : "\n" + from);
+            FitTip();
             if (save != null) { BuildTree(); Fill(); }
+        }
+
+        // 說明要幾行就給幾行的高度（英文比較長，視窗窄的時候也會多一行）
+        void FitTip()
+        {
+            int w = Math.Max(Px(200), ClientSize.Width - tip.Padding.Horizontal);
+            int h = TextRenderer.MeasureText(tip.Text, tip.Font, new Size(w, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix).Height;
+            tip.Height = tip.Padding.Top + h + Px(6);
         }
 
         // 說明中文名稱從哪來、是從哪個模組打開的
@@ -486,7 +512,7 @@ namespace IsaacModManager
             return string.Join(L.T("　"), l.ToArray());
         }
 
-        void Fill() { if (advanced) FillGrid(); else FillList(); }
+        void Fill() { typing.Stop(); if (advanced) FillGrid(); else FillList(); }
 
         void BuildTree()
         {
@@ -592,7 +618,7 @@ namespace IsaacModManager
 
         static string SlotName(string f)
         {
-            return L.F("存檔 {0}　最後修改 {1}", Path.GetFileNameWithoutExtension(f).Substring(4), File.GetLastWriteTime(f).ToString("yyyy/MM/dd HH:mm"));
+            return L.F("存檔 {0}　最後修改 {1}", Path.GetFileNameWithoutExtension(f).Substring(4), File.GetLastWriteTime(f).ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture));
         }
 
         void Drop(Control under, IEnumerable<ToolStripItem> items)
@@ -605,11 +631,14 @@ namespace IsaacModManager
 
         void ShowSlots()
         {
-            Drop(bSlot, files.Select(f => new ToolStripMenuItem(SlotName(f), null, (s, e) =>
-            {
-                if (f == save.File || dirty && !Dlg.Confirm(this, L.T("有改過的設定還沒儲存，切換存檔會放棄它們。"), L.T("放棄並切換"))) return;
-                LoadFile(f);
-            }) { Checked = f == save.File }));
+            Drop(bSlot, files.Select(f => new ToolStripMenuItem(SlotName(f), null, (s, e) => SwitchSlot(f)) { Checked = f == save.File }));
+        }
+
+        void SwitchSlot(string f)
+        {
+            if (f == save.File) return;
+            if (!EndCell() || !list.EndEdit()) return; // 還在編輯的那一格也算
+            if (CanLeave(L.T("儲存並切換"), L.T("放棄並切換"))) LoadFile(f);
         }
 
         void ShowBackups()
@@ -630,7 +659,7 @@ namespace IsaacModManager
             try
             {
                 save.Load();
-                SetState(Store.GameRunning() ? L.T("遊戲正在開著：可以看，但要關掉遊戲才能儲存。") : L.T("改完按「儲存」（Ctrl+S），下次開遊戲生效。"), false);
+                SetState(st.GameRunning() ? L.T("遊戲正在開著：可以看，但要關掉遊戲才能儲存。") : L.T("改完按「儲存」（Ctrl+S），下次開遊戲生效。"), false);
             }
             catch (FormatException ex) { SetState(L.F("這個存檔不是一般的設定格式（{0}），沒辦法在這裡編輯。", ex.Message), true); }
             catch (Exception ex) { SetState(L.F("讀不到存檔：{0}", ex.Message), true); }
@@ -704,10 +733,13 @@ namespace IsaacModManager
                 string basePath = PathOf(tn);
                 foreach (var l in leaves) l.Full = basePath == "" ? l.Path : basePath + " › " + l.Path;
             }
+            // 先全部做好再一次放進表格，比一列一列加快很多
+            var rows = new List<DataGridViewRow>();
             foreach (var l in leaves)
             {
-                int r = grid.Rows.Add();
-                var row = grid.Rows[r];
+                var row = (DataGridViewRow)grid.RowTemplate.Clone();
+                row.CreateCells(grid);
+                rows.Add(row);
                 row.Tag = l;
                 row.Cells[0].Value = l.Path;
                 row.Cells[0].ToolTipText = l.Full ?? l.Path;
@@ -728,6 +760,7 @@ namespace IsaacModManager
                 }
                 if (changed.ContainsKey(n)) MarkRow(row);
             }
+            grid.Rows.AddRange(rows.ToArray());
             loading = false;
         }
 
@@ -799,21 +832,35 @@ namespace IsaacModManager
 
         bool GameBlocks()
         {
-            if (!Store.GameRunning()) return false;
+            if (!st.GameRunning()) return false;
             Dlg.Tell(this, L.T("遊戲正在開著。\n遊戲開著時改存檔會被遊戲蓋回去，請先把遊戲整個關掉再按一次。"));
             return true;
         }
 
-        void Commit()
+        // 把表格裡正在打的那一格收進來。數字不合法的話留在那一格，並說明原因
+        bool EndCell()
+        {
+            var c = grid.CurrentCell;
+            var l = c == null ? null : c.OwningRow.Tag as Leaf;
+            if (l != null && l.Node.Kind == 'n' && grid.IsCurrentCellDirty && Json.FixNumber(Convert.ToString(c.EditedFormattedValue)) == null)
+            {
+                SetState(L.F("「{0}」要填數字。按 Esc 可以取消這次輸入。", l.Key), true);
+                return false;
+            }
+            return grid.EndEdit();
+        }
+
+        // 回傳 true 代表真的存好了
+        bool Commit()
         {
             // 先把還在編輯的那一格收進來，再看有沒有東西要存
-            if (!grid.EndEdit() || !list.EndEdit() || !dirty || save.Root == null || GameBlocks()) return;
+            if (!EndCell() || !list.EndEdit() || !dirty || save.Root == null || GameBlocks()) return false;
             try
             {
                 if (save.ChangedOutside())
                 {
                     if (Dlg.Confirm(this, L.T("這個存檔在你打開視窗之後被改過了（通常是中途玩過遊戲）。\n直接儲存會把新的遊戲進度蓋掉，所以要先重新讀取，再改一次。"), L.T("重新讀取"))) LoadFile(save.File);
-                    return;
+                    return false;
                 }
                 save.Save();
                 dirty = false;
@@ -824,8 +871,9 @@ namespace IsaacModManager
                 foreach (DataGridViewRow row in grid.Rows) { row.DefaultCellStyle.ForeColor = Color.Empty; row.DefaultCellStyle.Font = null; }
                 UpdateButtons();
                 SetState(L.T("已儲存，下次開遊戲生效。原本的內容已經備份，可以用「還原備份」換回來。"), false);
+                return true;
             }
-            catch (Exception ex) { Dlg.Tell(this, L.F("儲存失敗：{0}", ex.Message)); }
+            catch (Exception ex) { Dlg.Tell(this, L.F("儲存失敗：{0}", Store.Why(ex))); return false; }
         }
 
         void RestoreBackup(string b)
@@ -838,7 +886,7 @@ namespace IsaacModManager
                 LoadFile(save.File);
                 SetState(L.F("已還原成 {0} 的內容。", when), false);
             }
-            catch (Exception ex) { Dlg.Tell(this, L.F("還原失敗：{0}", ex.Message)); }
+            catch (Exception ex) { Dlg.Tell(this, L.F("還原失敗：{0}", Store.Why(ex))); }
         }
     }
 }

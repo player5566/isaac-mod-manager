@@ -11,7 +11,7 @@
 
 ## 功能
 
-- **組合**：把目前開著的模組存成一組，之後一鍵切換。也能幫每個組合建立桌面捷徑。
+- **組合**：把目前開著的模組存成一組，之後一鍵切換。還沒套用的變更、存好組合之後才加入的模組，切換時都會先問你。也能幫每個組合建立桌面捷徑。
 - **資料夾**：用拖曳分類，或依工作坊標籤自動分類。
 - **前置檢查**：從工作坊頁面讀取「必要項目」，標出哪些前置沒開、沒訂閱。可以把某些前置標成「可選」。
 - **原版也能用**：不需要懺悔龍（REPENTOGON）。要開的模組需要它、但遊戲還沒安裝時，會提醒並打開官網的安裝說明。
@@ -88,7 +88,8 @@
 - 會連線到 GitHub，用來查管理器的最新版本號，大約每天一次，可以在「工具」關掉。模組清單和設定都不會送給 GitHub。
 - 除此之外不會自己連線。
 - 會讀取 Steam 的安裝位置和遊戲庫清單，用來找到遊戲。
-- 按「開始遊戲」時，會讀取 Steam 啟動選項來找 REPENTOGON 啟動器。沒設定的話，會看硬碟根目錄的 `REPENTOGONLauncher`、遊戲資料夾、桌面和「下載」裡有沒有。
+- 按「開始遊戲」時，會讀取 Steam 啟動選項來找 REPENTOGON 啟動器。沒設定的話，會看硬碟根目錄的 `REPENTOGONLauncher`、遊戲資料夾、桌面和「下載」裡有沒有，找到了會先問你。
+- 會看正在執行的以撒和 REPENTOGON 啟動器放在哪裡，用來分辨是不是同一份遊戲。
 - 以上都只讀取，不會修改。
 - 加上 `--offline` 參數啟動，就完全不會自己連線。
 
@@ -112,6 +113,7 @@ C# 5、WinForms，沒有外部套件。
 | `Lang.cs` | 介面語言、簡繁轉換 |
 | `lang-en.txt`、`lang-zh-CN.txt` | 介面的英文和簡體翻譯，兩行一組：原文、譯文 |
 | `Ui.cs` | 主題和共用元件 |
+| `Windows.cs` | 查執行中程式的位置、建立桌面捷徑 |
 | `Program.cs` | 進入點、命令列參數 |
 
 程式是用 [Claude Code](https://claude.com/claude-code) 協助寫成的。
@@ -134,7 +136,7 @@ C# 5、WinForms，沒有外部套件。
 
 A mod manager for The Binding of Isaac: Repentance / Repentance+ on Windows 10 and 11.
 
-- **Presets**: save the mods you have on now, switch back with one click, or from a desktop shortcut.
+- **Presets**: save the mods you have on now, switch back with one click, or from a desktop shortcut. It asks first about unapplied changes and about mods you added after saving the preset.
 - **Folders, sorting, search**: drag mods into folders, or sort them by their Workshop tags.
 - **Requirement checks**: shows which required mods are turned off or not subscribed. Works with or without REPENTOGON.
 - **Mod settings**: change settings without starting the game, for mods that use Mod Config Menu, Dead Sea Scrolls or REPENTOGON's ImGui menu. Not every mod can be read.
@@ -152,7 +154,7 @@ This is an unofficial fan-made tool.
 
 《以撒的结合：忏悔 / 忏悔+》的模组管理器，支持 Windows 10 和 11。
 
-- **组合**：把现在开着的模组存成一组，之后一键切换，也可以创建桌面快捷方式。
+- **组合**：把现在开着的模组存成一组，之后一键切换，也可以创建桌面快捷方式。还没应用的更改、保存组合之后才加入的模组，切换时都会先问你。
 - **文件夹、排序、搜索**：拖动分类，或按创意工坊标签自动分类。
 - **前置检查**：标出哪些前置没开、没订阅。有没有装忏悔龙（REPENTOGON）都能用。
 - **模组设置**：不进游戏就能改设置，支持 Mod Config Menu、Dead Sea Scrolls 和忏悔龙的 ImGui 菜单。不是每个模组都读得到。

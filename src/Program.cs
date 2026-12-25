@@ -1,6 +1,7 @@
 // 進入點：命令列參數、只開一個視窗、桌面捷徑的「直接切換組合」
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -10,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("以撒模組管理器")]
-[assembly: AssemblyVersion("3.6.0.0")]
+[assembly: AssemblyVersion("3.6.1.0")]
 
 namespace IsaacModManager
 {
@@ -69,7 +70,8 @@ namespace IsaacModManager
             try { Native.SetProcessDPIAware(); } catch { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)12288; // TLS 1.2 / 1.3
+            // Steam 和 GitHub 都支援 TLS 1.2。不要加 1.3：.NET 4.7.2 以前不認得，會丟例外，舊一點的 Windows 10 就整個打不開
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
             var opt = Options.Parse(args);
             string dir = AppDomain.CurrentDomain.BaseDirectory;
             // 更新時舊版若還開著，會被改名成 ModManager.old.exe，這裡順手清掉
@@ -82,6 +84,7 @@ namespace IsaacModManager
             using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, id, out mine))
             {
                 if (!mine) { wake.Set(); return; }
+                var reg = ThreadPool.RegisterWaitForSingleObject(wake, (o, t) => BringUp(), null, -1, false);
 
                 Store st;
                 bool window = opt.ApplyPreset == null && opt.Snapshot == null;
@@ -115,16 +118,29 @@ namespace IsaacModManager
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => st.Log("error.log", e.ExceptionObject + "\r\n");
 
                 var form = new MainForm(st, opt);
-                var reg = ThreadPool.RegisterWaitForSingleObject(wake, (o, t) =>
-                {
-                    try { form.BeginInvoke((Action)(() => { if (form.WindowState == FormWindowState.Minimized) form.WindowState = FormWindowState.Normal; form.Activate(); Native.SetForegroundWindow(form.Handle); })); } catch { }
-                }, null, -1, false);
                 Application.Run(form);
                 reg.Unregister(null);
                 restart = form.Restart;
             }
             // 要等上面的「只開一個視窗」放開之後才能再開
             if (restart) System.Diagnostics.Process.Start(Application.ExecutablePath, string.Join(" ", args.Where((a, i) => a != "--lang" && (i == 0 || args[i - 1] != "--lang")).Select(Options.Quote)));
+        }
+
+        // 又開了一次管理器：把已經開著的叫到前面。可能正停在選語言或別的對話框，所以叫最後打開的那個視窗
+        static void BringUp()
+        {
+            try
+            {
+                var first = Application.OpenForms.Cast<Form>().FirstOrDefault();
+                if (first != null) first.BeginInvoke((Action)(() =>
+                {
+                    var all = Application.OpenForms.Cast<Form>().ToList();
+                    foreach (var f in all.Where(f => f.WindowState == FormWindowState.Minimized)) Native.ShowWindow(f.Handle, 9); // 還原成縮小前的樣子
+                    all[all.Count - 1].Activate();
+                    Native.SetForegroundWindow(all[all.Count - 1].Handle);
+                }));
+            }
+            catch { } // 剛好正在關閉
         }
 
         // 自動找不到遊戲時才會出現
@@ -147,7 +163,9 @@ namespace IsaacModManager
         static void Show(Options opt, string msg, MessageBoxIcon icon)
         {
             if (opt.Log != null) File.WriteAllText(opt.Log, msg, new UTF8Encoding(false));
-            if (!opt.Quiet) MessageBox.Show(msg, AppName, MessageBoxButtons.OK, icon);
+            if (opt.Quiet) return;
+            if (Dlg.Auto != null) Dlg.Auto(msg, new string[0]);
+            else MessageBox.Show(msg, AppName, MessageBoxButtons.OK, icon);
         }
 
         // 桌面捷徑用：不開視窗，直接切換組合
@@ -159,16 +177,30 @@ namespace IsaacModManager
             else
             {
                 string name = p.Name;
-                int missing = st.LoadPresetInto(p), done;
+                bool undo = name == Store.AutoBackupName;
+                var fresh = undo ? new List<Mod>() : st.NewSince(p).Where(m => m.OnDisk).ToList();
+                int add = 1, done;
+                if (fresh.Count > 0 && !opt.Quiet)
+                {
+                    Dlg.Init();
+                    Theme.Set(st.Settings.Theme != "light");
+                    add = MainForm.AskNew(null, st, p, fresh);
+                    if (add == 2) return;
+                }
+                if (add == 0) p = new Preset { Name = name, Mods = p.Mods.Concat(fresh.Select(m => m.Folder)).ToList() };
+                int missing = st.LoadPresetInto(undo ? st.UndoTarget() : p);
                 var errs = st.Apply(out done);
-                msg = L.F(errs.Count == 0 ? "已切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。" : "沒有完全切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。", L.T(name), st.Mods.Count(m => m.OnDisk), done);
+                if (!opt.Quiet && (errs.Count == 0 || done > 0)) try { st.SettleNew(name, fresh, add == 0); } catch (Exception ex) { errs.Add(L.F("組合存檔失敗：{0}", Store.Why(ex))); }
+                msg = L.F(errs.Count == 0 ? "已切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。" : "沒有完全切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。", Store.NameOf(name), st.Mods.Count(m => m.OnDisk), done);
+                int off = fresh.Count(m => !m.OnDisk);
+                if (off > 0) msg += L.F("\n存好組合之後才加入的 {0} 個模組已經關掉。", off);
                 if (missing > 0) msg += L.F("\n組合裡有 {0} 個模組已經不在 mods 資料夾。", missing);
                 int prob = st.Mods.Count(st.HasProblem);
                 if (prob > 0) msg += L.F("\n注意：有 {0} 個模組的前置有問題，打開管理器看「前置有問題」。", prob);
                 int rgon = st.Mods.Count(m => m.Want && st.LacksRgon(m));
                 if (rgon > 0) msg += L.F("\n注意：有 {0} 個模組需要懺悔龍（REPENTOGON），但遊戲還沒安裝它。", rgon);
                 if (errs.Count > 0) msg += L.F("\n有 {0} 個沒改成功：\n{1}", errs.Count, string.Join("\n", errs.Take(12)));
-                if (Store.GameRunning()) msg += L.T("\n\n遊戲正開著，要整個關掉再開才會生效。");
+                if (st.GameRunning()) msg += L.T("\n\n遊戲正開著，要整個關掉再開才會生效。");
             }
             Show(opt, msg, MessageBoxIcon.Information);
         }
