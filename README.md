@@ -84,8 +84,8 @@
 ## 資料與隱私
 
 - 組合、分類等資料都存在 `ModManager` 資料夾裡，不會上傳。
-- 會連線到 Steam，用來讀取模組的標籤、縮圖和前置。
-- 會連線到 GitHub，用來查管理器的最新版本號，大約每天一次，可以在「工具」關掉。不會送出你的模組清單或設定。
+- 會連線到 Steam，用來讀取模組的標籤、縮圖和前置。查詢時會把你裝的工作坊模組編號送給 Steam，設定和其他內容不會送出。
+- 會連線到 GitHub，用來查管理器的最新版本號，大約每天一次，可以在「工具」關掉。模組清單和設定都不會送給 GitHub。
 - 除此之外不會自己連線。
 - 會讀取 Steam 的安裝位置和遊戲庫清單，用來找到遊戲。
 - 按「開始遊戲」時，會讀取 Steam 啟動選項來找 REPENTOGON 啟動器。沒設定的話，會看硬碟根目錄的 `REPENTOGONLauncher`、遊戲資料夾、桌面和「下載」裡有沒有。
@@ -144,7 +144,7 @@ A mod manager for The Binding of Isaac: Repentance / Repentance+ on Windows 10 a
 
 - Close the game completely and start it again after changing mods.
 - The program isn't digitally signed, so Windows may show a warning the first time. You can also build it yourself with `src\build.bat`.
-- It connects to Steam (tags, thumbnails, requirements) and GitHub (version number, about once a day). Your mod list and settings are never sent. Start it with `--offline` to turn this off.
+- It connects to Steam (tags, thumbnails, requirements) and GitHub (version number, about once a day). To look those up, it sends the Workshop IDs of your installed mods to Steam. Your settings are never sent, and GitHub gets nothing about your mods. Start it with `--offline` and it won't connect on its own.
 
 This is an unofficial fan-made tool.
 
@@ -162,6 +162,6 @@ This is an unofficial fan-made tool.
 
 - 改完模组要整个重开游戏才会生效。
 - 程序没有数字签名，第一次打开时 Windows 可能会弹出警告，也可以用 `src\build.bat` 自己编译。
-- 会连接 Steam（标签、缩略图、前置）和 GitHub（版本号，大约每天一次），不会发送你的模组列表或设置。加上 `--offline` 参数启动就不会自己联网。
+- 会连接 Steam（标签、缩略图、前置）和 GitHub（版本号，大约每天一次），查询时会把已安装的创意工坊模组编号发给 Steam，但不会发送你的设置，也不会把模组信息发给 GitHub。加上 `--offline` 参数启动就不会自己联网。
 
 这是玩家自制的非官方工具。
