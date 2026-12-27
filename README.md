@@ -12,6 +12,7 @@
 ## 功能
 
 - **組合**：把目前開著的模組存成一組，之後一鍵切換。還沒套用的變更、存好組合之後才加入的模組，切換時都會先問你。也能幫每個組合建立桌面捷徑。
+- **分享代碼**：把模組清單變成一串英文數字，貼給別人就能套用。對方貼上後會列出哪些模組沒裝，可以逐一打開工作坊頁面訂閱，也能存成組合。代碼只有清單名稱和工作坊編號，不含模組設定，不在工作坊的模組也不會放進去。
 - **自動判斷類型**：看模組的檔案和說明，分成新內容、功能、美化、音樂音效、翻譯、前置工具，並寫出理由。不用連網，也不會執行模組的程式。沒把握的會加「？」，分錯了按右鍵就能改。
 - **資料夾**：用拖曳分類，或依類型和工作坊標籤自動分類。
 - **前置檢查**：從工作坊頁面讀取「必要項目」，標出哪些前置沒開、沒訂閱。可以把某些前置標成「可選」。
@@ -85,7 +86,7 @@
 ## 資料與隱私
 
 - 組合、分類等資料都存在 `ModManager` 資料夾裡，不會上傳。
-- 會連線到 Steam，用來讀取模組的標籤、縮圖和前置。查詢時會把你裝的工作坊模組編號送給 Steam，設定和其他內容不會送出。
+- 會連線到 Steam，用來讀取模組的標籤、縮圖和前置。查詢時會把你裝的工作坊模組編號送給 Steam，設定和其他內容不會送出。貼上分享代碼時，也會用裡面的編號向 Steam 查模組名稱。
 - 會連線到 GitHub，用來查管理器的最新版本號，大約每天一次，可以在「工具」關掉。模組清單和設定都不會送給 GitHub。
 - 除此之外不會自己連線。
 - 會讀取 Steam 的安裝位置和遊戲庫清單，用來找到遊戲。
@@ -103,6 +104,7 @@ C# 5、WinForms，沒有外部套件。
 | `Core.cs` | 讀取模組、組合、前置判斷、套用 |
 | `MainForm.cs` | 主視窗 |
 | `Kinds.cs` | 自動判斷模組的類型 |
+| `Share.cs` | 產生和讀取分享代碼 |
 | `Online.cs` | 向 Steam 查詢 |
 | `Update.cs` | 檢查管理器新版 |
 | `Launcher.cs` | 開始遊戲 |
@@ -139,6 +141,7 @@ C# 5、WinForms，沒有外部套件。
 A mod manager for The Binding of Isaac: Repentance / Repentance+ on Windows 10 and 11.
 
 - **Presets**: save the mods you have on now, switch back with one click, or from a desktop shortcut. It asks first about unapplied changes and about mods you added after saving the preset.
+- **Share codes**: turn a mod list into a short code others can paste. It lists the mods they don't have, with a button to open each Workshop page, and can be saved as a preset. Mod settings and mods that aren't on the Workshop are not included.
 - **Automatic types**: tells new content, QoL & tweaks, cosmetic, music & sound, translation and library mods apart by reading their files and descriptions. It works offline and never runs mod code. Guesses are marked with "?", and a right-click corrects them.
 - **Folders, sorting, search**: drag mods into folders, or let it sort them by type and Workshop tags.
 - **Requirement checks**: shows which required mods are turned off or not subscribed. Works with or without REPENTOGON.
@@ -149,7 +152,7 @@ A mod manager for The Binding of Isaac: Repentance / Repentance+ on Windows 10 a
 
 - Close the game completely and start it again after changing mods.
 - The program isn't digitally signed, so Windows may show a warning the first time. You can also build it yourself with `src\build.bat`.
-- It connects to Steam (tags, thumbnails, requirements) and GitHub (version number, about once a day). To look those up, it sends the Workshop IDs of your installed mods to Steam. Your settings are never sent, and GitHub gets nothing about your mods. Start it with `--offline` and it won't connect on its own.
+- It connects to Steam (tags, thumbnails, requirements) and GitHub (version number, about once a day). To look those up, it sends the Workshop IDs of your installed mods, and those in a share code you paste, to Steam. Your settings are never sent, and GitHub gets nothing about your mods. Start it with `--offline` and it won't connect on its own.
 
 This is an unofficial fan-made tool.
 
@@ -158,6 +161,7 @@ This is an unofficial fan-made tool.
 《以撒的结合：忏悔 / 忏悔+》的模组管理器，支持 Windows 10 和 11。
 
 - **组合**：把现在开着的模组存成一组，之后一键切换，也可以创建桌面快捷方式。还没应用的更改、保存组合之后才加入的模组，切换时都会先问你。
+- **分享代码**：把模组列表变成一串英文数字，粘贴给别人就能用。对方粘贴后会列出哪些模组没装，可以逐个打开创意工坊页面订阅，也能存成组合。不包含模组设置，也不包含不在创意工坊的模组。
 - **自动判断类型**：看模组的文件和说明，分成新内容、功能、美化、音乐音效、翻译、前置工具。不用联网，也不会运行模组的代码。没把握的会加“？”，分错了点右键就能改。
 - **文件夹、排序、搜索**：拖动分类，或按类型和创意工坊标签自动分类。
 - **前置检查**：标出哪些前置没开、没订阅。有没有装忏悔龙（REPENTOGON）都能用。
@@ -168,6 +172,6 @@ This is an unofficial fan-made tool.
 
 - 改完模组要整个重开游戏才会生效。
 - 程序没有数字签名，第一次打开时 Windows 可能会弹出警告，也可以用 `src\build.bat` 自己编译。
-- 会连接 Steam（标签、缩略图、前置）和 GitHub（版本号，大约每天一次），查询时会把已安装的创意工坊模组编号发给 Steam，但不会发送你的设置，也不会把模组信息发给 GitHub。加上 `--offline` 参数启动就不会自己联网。
+- 会连接 Steam（标签、缩略图、前置）和 GitHub（版本号，大约每天一次），查询时会把已安装的创意工坊模组编号，以及你粘贴的分享代码里的编号发给 Steam，但不会发送你的设置，也不会把模组信息发给 GitHub。加上 `--offline` 参数启动就不会自己联网。
 
 这是玩家自制的非官方工具。

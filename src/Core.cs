@@ -109,7 +109,7 @@ namespace IsaacModManager
         public Mod Mod;
     }
 
-    public class Store
+    public partial class Store
     {
         public const string RgonId = "3127536138";
         public const string AutoBackupName = "（自動備份）上次套用前";

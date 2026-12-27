@@ -1643,6 +1643,11 @@ namespace IsaacModManager
                 Item(L.T("重新命名…"), RenamePreset, own),
                 Item(L.T("刪除這個組合"), DeletePreset, own),
                 new ToolStripSeparator(),
+                Item(L.T("複製分享代碼：這個組合"), SharePreset, own),
+                Item(L.T("複製分享代碼：目前勾選的模組"), ShareTicked, st.Mods.Any(m => m.Want)),
+                Item(L.T("貼上分享代碼…"), PasteCode),
+                Item(L.T("看看還缺哪些模組…"), ShowMissing, has && st.MissingIds(SelectedPreset()).Count > 0),
+                new ToolStripSeparator(),
                 Item(L.T("建立桌面捷徑（點兩下就切換成這個組合）"), () => MakePresetShortcut(SelectedPreset().Name), has));
         }
 
@@ -1687,7 +1692,7 @@ namespace IsaacModManager
             int add = AskNew(this, st, p, fresh);
             if (add == 2) { SetTicks(was); SetHint(L.T("沒有切換。")); return; }
             int missing = st.LoadPresetInto(undo ? st.UndoTarget() : add == 0 ? new Preset { Name = name, Mods = p.Mods.Concat(fresh.Select(m => m.Folder)).ToList() } : p);
-            string extra = missing > 0 ? L.F("（其中 {0} 個模組已經不在 mods 資料夾）", missing) : "";
+            string extra = missing > 0 ? L.F("（其中 {0} 個模組不在 mods 資料夾，還沒訂閱或已經移除）", missing) : "";
             RefreshList();
             bool same = st.ChangedCount() == 0;
             if (apply && !same && !DoApply())

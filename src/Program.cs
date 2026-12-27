@@ -11,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("以撒模組管理器")]
-[assembly: AssemblyVersion("3.7.0.0")]
+[assembly: AssemblyVersion("3.8.0.0")]
 
 namespace IsaacModManager
 {
@@ -194,7 +194,7 @@ namespace IsaacModManager
                 msg = L.F(errs.Count == 0 ? "已切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。" : "沒有完全切換成「{0}」：現在開啟 {1} 個模組（這次改了 {2} 個）。", Store.NameOf(name), st.Mods.Count(m => m.OnDisk), done);
                 int off = fresh.Count(m => !m.OnDisk);
                 if (off > 0) msg += L.F("\n存好組合之後才加入的 {0} 個模組已經關掉。", off);
-                if (missing > 0) msg += L.F("\n組合裡有 {0} 個模組已經不在 mods 資料夾。", missing);
+                if (missing > 0) msg += L.F("\n組合裡有 {0} 個模組不在 mods 資料夾，還沒訂閱或已經移除。", missing);
                 int prob = st.Mods.Count(st.HasProblem);
                 if (prob > 0) msg += L.F("\n注意：有 {0} 個模組的前置有問題，打開管理器看「前置有問題」。", prob);
                 int rgon = st.Mods.Count(m => m.Want && st.LacksRgon(m));

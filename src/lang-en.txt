@@ -552,8 +552,8 @@ Delete this preset
 建立桌面捷徑（點兩下就切換成這個組合）
 Create a desktop shortcut (double-click to switch)
 
-（其中 {0} 個模組已經不在 mods 資料夾）
- ({0} of its mods {0|is|are} no longer in the mods folder)
+（其中 {0} 個模組不在 mods 資料夾，還沒訂閱或已經移除）
+ ({0} of its mods {0|is|are} not in the mods folder: not subscribed yet, or removed)
 
 已載入「{0}」{1}，按「套用變更」才會真的改。
 Loaded "{0}"{1}. Press "Apply changes" to make it happen.
@@ -786,8 +786,8 @@ Choose the Isaac game folder (it contains {0})
 找不到組合「{0}」，可能被改名或刪掉了。
 Couldn't find the preset "{0}". It may have been renamed or deleted.
 
-\n組合裡有 {0} 個模組已經不在 mods 資料夾。
-\n{0} {0|mod|mods} in this preset {0|is|are} no longer in the mods folder.
+\n組合裡有 {0} 個模組不在 mods 資料夾，還沒訂閱或已經移除。
+\n{0} {0|mod|mods} in this preset {0|is|are} not in the mods folder: not subscribed yet, or removed.
 
 \n注意：有 {0} 個模組的前置有問題，打開管理器看「前置有問題」。
 \nCareful: {0} {0|mod has|mods have} requirement problems. Open the manager and look at "Missing requirements".
@@ -1616,3 +1616,105 @@ Auto-sort mods that aren't in a folder…
 
 要把 {0} 個「未分類」的模組自動分到資料夾嗎？\n會看模組的類型和作者的標籤來分。已經分好的不會被動到，之後也可以再拖動調整。
 Sort {0} {0|mod|mods} into folders?\nIt goes by each mod's type and its author's tags. Mods already in a folder stay where they are, and you can still move things around afterwards.
+
+複製分享代碼：這個組合
+Copy share code: this preset
+
+複製分享代碼：目前勾選的模組
+Copy share code: mods ticked now
+
+貼上分享代碼…
+Paste share code…
+
+看看還缺哪些模組…
+See which mods are missing…
+
+工作坊編號 {0}
+Workshop ID {0}
+
+\n\n這 {0} 個不在工作坊，別人拿不到，所以沒有放進去：\n{1}
+\n\nLeft out because {0|it isn't|they aren't} on the Workshop, so nobody else can get {0|it|them} ({0}):\n{1}
+
+沒有可以分享的工作坊模組。
+There are no Workshop mods to share.
+
+模組太多了，一份代碼最多放 {0} 個。
+Too many mods. One code holds up to {0}.
+
+\n\n這 {0} 個你用的是本機版，別人會拿到工作坊上的版本：\n{1}
+\n\nYou use a local version of {0} {0|mod|mods}. Others will get the Workshop version:\n{1}
+
+已複製分享代碼，裡面有 {0} 個模組。直接貼給別人就可以。\n\n對方在管理器按「組合管理」→「貼上分享代碼…」，就會多一個一樣的組合。\n模組的設定不會跟著分享。
+Share code copied, with {0} {0|mod|mods}. Just paste it to someone.\n\nThey choose Presets > "Paste share code…" in the manager to get the same preset.\nMod settings are not shared.
+
+分享代碼
+the share code
+
+貼上分享代碼
+Paste share code
+
+把別人給你的代碼貼在這裡。前後有其他文字也沒關係。
+Paste the code you were given here. Other text around it is fine.
+
+讀取代碼
+Read code
+
+這是新版管理器產生的代碼，請先更新管理器。
+This code was made by a newer version of the manager. Please update first.
+
+代碼不完整，可能少複製到一段，或中間被改過。請對方重新複製一次。
+The code is incomplete. Part of it may be missing or changed. Ask for it to be copied again.
+
+裡面找不到分享代碼。代碼的開頭是 {0}。
+No share code found in there. Codes start with {0}.
+
+別人的模組清單
+Shared mod list
+
+你已經有一樣的組合「{0}」了。
+You already have the same preset, "{0}".
+
+「{0}」裡有 {1} 個模組：你已經有 {2} 個，還缺 {3} 個。\n\n會存成新的組合，不會動到你現在開著的模組。
+"{0}" has {1} {1|mod|mods}: you have {2} and are missing {3}.\n\nIt will be saved as a new preset. The mods you have on now stay as they are.
+
+存成組合
+Save as preset
+
+按「切換成這個組合」就會套用。
+ Press "Switch to this preset" to use it.
+
+「{0}」裡的模組都有了。
+You have every mod in "{0}".
+
+還缺的模組
+Missing mods
+
+組合「{0}」還缺 {1} 個模組。打開工作坊頁面，一個一個按訂閱。\n\n等 Steam 下載好，再開一次遊戲，模組就會自動補進這個組合。之後再按「切換成這個組合」。
+The preset "{0}" is missing {1} {1|mod|mods}. Open each Workshop page and subscribe.\n\nOnce Steam has downloaded them, start the game once and they are added to this preset automatically. Then press "Switch to this preset".
+
+關閉視窗
+Close
+
+打開工作坊頁面
+Open Workshop page
+
+已打開頁面
+Page opened
+
+✓ 有了
+✓ Got it
+
+工作坊找不到
+Not on Workshop
+
+「{0}」裡有 {1} 個模組，你已經有 {2} 個。\n下面這 {3} 個你沒有裝：
+"{0}" has {1} {1|mod|mods}, and you have {2} of them.\nNot installed ({3}):
+
+正在查名稱…（{0}）
+Looking up the name… ({0})
+
+沒有裝
+Not installed
+
+讀取分享代碼
+Share code
