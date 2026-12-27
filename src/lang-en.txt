@@ -324,9 +324,6 @@ Turn everything here off
 全部標成看過了
 Mark all as seen
 
-依工作坊標籤自動分類未分類的模組…
-Auto-sort mods that aren't in a folder…
-
 新增資料夾
 New folder
 
@@ -354,14 +351,8 @@ Moved {0} {0|mod|mods} to "{1}".
 沒有未分類的模組。
 Every mod is already in a folder.
 
-要把 {0} 個「未分類」的模組依工作坊標籤自動分到資料夾嗎？\n已經分好的模組不會被動到，之後也可以再拖動調整。
-Sort {0} {0|mod|mods} into folders by their Workshop tags?\nMods already in a folder stay where they are, and you can still move things around afterwards.
-
 自動分類
 Auto-sort
-
-正在向 Steam 讀取分類標籤…
-Getting tags from Steam…
 
 已分類：{0}
 Sorted: {0}
@@ -1505,3 +1496,123 @@ Close without applying
 
 \n存好組合之後才加入的 {0} 個模組已經關掉。
 \n{0} {0|mod|mods} added after the preset was saved {0|was|were} turned off.
+
+類型：{0}
+Type: {0}
+
+新內容
+New content
+
+功能
+QoL & tweaks
+
+美化
+Cosmetic
+
+音樂音效
+Music & sound
+
+翻譯
+Translation
+
+前置工具
+Library
+
+依類型（自動判斷）
+By type (automatic)
+
+正在判斷模組的類型…
+Working out mod types…
+
+沒有「{0}」這一類的模組。
+No mods of the type "{0}".
+
+自動判斷
+Automatic
+
+自動判斷（{0}）
+Automatic ({0})
+
+？
+?
+
+你自己選的。
+Chosen by you.
+
+看不出來它改了什麼。
+Couldn't tell what it changes.
+
+不太確定，是看它的程式和作者的說明猜的。
+Not sure: this is a guess from its code and the author's description.
+
+分錯的話，在模組上按右鍵 →「類型」可以改。
+If it's wrong, right-click the mod → Type to change it.
+
+新增：{0}。
+Adds {0}.
+
+{0} 個道具
+{0} {0|item|items}
+
+{0} 個飾品
+{0} {0|trinket|trinkets}
+
+{0} 個角色
+{0} {0|character|characters}
+
+{0} 個卡牌或藥丸
+{0} {0|card or pill|cards or pills}
+
+{0} 個挑戰
+{0} {0|challenge|challenges}
+
+敵人
+enemies
+
+房間
+rooms
+
+Boss
+bosses
+
+只換圖片，不影響玩法。
+Only changes pictures, not how the game plays.
+
+只換聲音，不影響玩法。
+Only changes sounds, not how the game plays.
+
+只換字型，不影響玩法。
+Only changes the font, not how the game plays.
+
+大多是換圖片或聲音，也改了一點遊戲資料。
+Mostly changes pictures or sounds, plus a little game data.
+
+改了遊戲本來的資料，沒有加新東西。
+Changes the game's own data without adding anything new.
+
+只換遊戲裡的文字。
+Only changes the game's text.
+
+從名稱看得出是翻譯。
+The name says it's a translation.
+
+給其他模組用的工具，自己多半沒有效果。
+A tool for other mods. It usually does nothing on its own.
+
+看它的檔案、程式和作者的說明判斷的。
+Judged from its files, its code and the author's description.
+
+{0}的類型已經改回自動判斷。
+The type of {0} is automatic again.
+
+已把{0}的類型改成「{1}」。
+Changed the type of {0} to "{1}".
+
+已經自動判斷 {0} 個模組的類型，左邊「依類型」可以分開看。分錯的話，在模組上按右鍵 →「類型」可以改。
+Worked out the type of {0} {0|mod|mods}. See "By type" on the left. If one is wrong, right-click it → Type to change it.
+
+自動分類未分類的模組…
+Auto-sort mods that aren't in a folder…
+
+要把 {0} 個「未分類」的模組自動分到資料夾嗎？\n會看模組的類型和作者的標籤來分。已經分好的不會被動到，之後也可以再拖動調整。
+Sort {0} {0|mod|mods} into folders?\nIt goes by each mod's type and its author's tags. Mods already in a folder stay where they are, and you can still move things around afterwards.

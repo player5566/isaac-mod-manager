@@ -48,6 +48,9 @@ namespace IsaacModManager
         TreeNode dragHover;
         Timer liveTimer;
         int menusOpen;
+        int kindRun;             // 第幾輪判斷類型。清單又變了的話，舊的那一輪就不用了
+        bool kindBusy, noMenu;
+        Task kindTask = Task.FromResult(0); // 最近一輪判斷類型的工作
 
         // 代號、選單上的字、對應的欄位（-1 = 沒有）
         static readonly object[][] SortModes = {
@@ -57,18 +60,19 @@ namespace IsaacModManager
             new object[] { "added", "加入時間", 4 },
             new object[] { "deps", "前置狀態", 2 },
             new object[] { "folder", "資料夾", 3 },
+            new object[] { "kind", "類型", -1 },
             new object[] { "custom", "自訂順序", -1 },
         };
 
+        // 自動分類時，加新東西的模組放哪個資料夾：資料夾名稱、作者的標籤、從檔案裡看到加了什麼
         static readonly string[][] TagMap = {
-            new[] { "角色", "Player Characters" },
-            new[] { "音樂", "Music", "Audio" },
-            new[] { "樓層與房間", "Floors", "Rooms" },
-            new[] { "敵人與 Boss", "Enemies", "Bosses" },
-            new[] { "道具", "Items", "Active Items", "Trinkets", "Familiars", "Cards", "Pills", "Pickups" },
-            new[] { "挑戰", "Challenges" },
-            new[] { "畫面與音效", "Graphics", "Shaders", "Sound Effects", "Babies" },
-            new[] { "小調整", "Tweaks", "Removals", "Hazards" },
+            new[] { "角色", "Player Characters", "player" },
+            new[] { "樓層與房間", "Floors|Rooms", "" },
+            new[] { "敵人與 Boss", "Enemies|Bosses", "" },
+            new[] { "道具", "Items|Active Items|Trinkets|Familiars|Cards|Pills|Pickups", "item|trinket|pocket" },
+            new[] { "挑戰", "Challenges", "challenge" },
+            new[] { "敵人與 Boss", "", "enemy|boss" },
+            new[] { "樓層與房間", "", "rooms" },
         };
 
         int Px(double v) { return (int)Math.Round(v * S); }
@@ -202,7 +206,26 @@ namespace IsaacModManager
             split1.Panel1.Controls.Add(tip);
             tree.DrawNode += DrawNode;
             tree.AfterSelect += (s, e) => { if (e.Node != null && !busy) { curKey = e.Node.Name; RefreshList(); } };
-            tree.NodeMouseClick += (s, e) => { if (e.Button == MouseButtons.Right) tree.SelectedNode = e.Node; };
+            tree.NodeMouseClick += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Right) return;
+                if (e.Node.Name == "kinds") noMenu = true; else tree.SelectedNode = e.Node;
+            };
+            // NodeMouseClick 用的是滑鼠現在的位置，不是點下去的位置，電腦一卡就可能算到別列
+            tree.MouseDown += (s, e) =>
+            {
+                var n = tree.GetNodeAt(e.Location);
+                if (e.Button == MouseButtons.Left && n != null && n.Name == "kinds") BeginInvoke((Action)ToggleKinds);
+            };
+            tree.BeforeSelect += (s, e) =>
+            {
+                // 「依類型」只是標題，不能選；用方向鍵走到它時直接跳過去
+                if (e.Node.Name != "kinds") return;
+                e.Cancel = true;
+                if (e.Action != TreeViewAction.ByKeyboard) return;
+                var to = tree.SelectedNode == null || tree.SelectedNode.Index < e.Node.Index ? e.Node.NextNode : e.Node.PrevNode;
+                if (to != null) BeginInvoke((Action)(() => { if (to.TreeView != null) tree.SelectedNode = to; }));
+            };
             tree.DragOver += OnTreeDragOver;
             tree.DragDrop += OnTreeDragDrop;
             tree.DragLeave += (s, e) => SetDragHover(null);
@@ -524,13 +547,9 @@ namespace IsaacModManager
             int half = r.Height / 2;
             TextRenderer.DrawText(g, st.DisplayName(m), m.Want ? fB : fN, new Rectangle(x, r.Y + Px(2), c0 - x - Px(6), half), m.Want ? Theme.Text : Theme.Sub, TF);
             var sr = new Rectangle(x, r.Y + half - Px(1), c0 - x - Px(6), half - Px(2));
-            if (news != null)
-            {
-                string tag = news == Store.NewMark ? L.T("★ 新加入") : L.T("★ 已更新");
-                TextRenderer.DrawText(g, tag, fSmall, sr, Theme.Info, TF);
-                int tw = TextRenderer.MeasureText(tag, fSmall).Width;
-                sr = new Rectangle(sr.X + tw, sr.Y, Math.Max(1, sr.Width - tw), sr.Height);
-            }
+            string kind = st.KindOf(m);
+            if (kind != null) Lead(g, KindName(m), Theme.Kind(kind), ref sr);
+            if (news != null) Lead(g, news == Store.NewMark ? L.T("★ 新加入") : L.T("★ 已更新"), Theme.Info, ref sr);
             TextRenderer.DrawText(g, sub, fSmall, sr, Theme.Mix(Theme.Sub, Theme.Panel, 0.15), TF);
 
             Color c = pend ? (m.Want ? Theme.Info : Theme.Bad) : m.Want ? Theme.Ok : Theme.Sub;
@@ -545,6 +564,14 @@ namespace IsaacModManager
             // 拖曳排序時，標出會放到哪裡
             if (dropGap >= 0 && (dropGap == it.Index || dropGap == it.Index + 1))
                 using (var b = new SolidBrush(Theme.Info)) g.FillRectangle(b, r.X, dropGap == it.Index ? r.Y : r.Bottom - Px(2), r.Width, Px(2));
+        }
+
+        // 第二行開頭的小標示，畫完把剩下的位置往右縮
+        void Lead(Graphics g, string text, Color color, ref Rectangle r)
+        {
+            TextRenderer.DrawText(g, text, fSmall, r, color, TF);
+            int w = TextRenderer.MeasureText(g, text, fSmall, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
+            r = new Rectangle(r.X + w, r.Y, Math.Max(1, r.Width - w), r.Height);
         }
 
         void Cell(Graphics g, Rectangle row, int col, string text, Color color, Font font)
@@ -593,6 +620,7 @@ namespace IsaacModManager
             if (key == "problem") return problems.Contains(m.Folder);
             if (key == "news") return st.NewsOf(m) != null;
             if (key.StartsWith("f:")) return st.FolderOf(m) == key.Substring(2);
+            if (key.StartsWith("k:")) return st.KindOf(m) == key.Substring(2);
             return true;
         }
 
@@ -617,6 +645,11 @@ namespace IsaacModManager
             {
                 string x = st.FolderOf(a), y = st.FolderOf(b);
                 r = x == y ? 0 : x == "" ? 1 : y == "" ? -1 : st.Settings.Folders.IndexOf(x).CompareTo(st.Settings.Folders.IndexOf(y));
+            }
+            else if (sortKey == "kind")
+            {
+                int x = Array.IndexOf(Kinds.Codes, st.KindOf(a)), y = Array.IndexOf(Kinds.Codes, st.KindOf(b));
+                r = (x < 0 ? 99 : x).CompareTo(y < 0 ? 99 : y);
             }
             if (r != 0) return sortRev ? -r : r;
             r = string.Compare(st.DisplayName(a), st.DisplayName(b), StringComparison.CurrentCultureIgnoreCase);
@@ -799,6 +832,7 @@ namespace IsaacModManager
             if (curKey == "problem") return L.T("開著的模組，前置都沒有問題。");
             if (curKey == "local") return L.T("沒有本機模組。\n不是從工作坊來的模組會列在這裡。");
             if (curKey == "uncat") return L.T("所有模組都分好類了。");
+            if (curKey.StartsWith("k:")) return kindBusy ? L.T("正在判斷模組的類型…") : L.F("沒有「{0}」這一類的模組。", Kinds.NameOf(curKey.Substring(2)));
             return L.T("這個資料夾是空的。\n把模組從清單拖到左邊的資料夾上，就會分進來。");
         }
 
@@ -928,6 +962,8 @@ namespace IsaacModManager
             AddNode("local", L.T("本機（自己做的）"), 3);
             foreach (var f in st.Settings.Folders) AddNode("f:" + f, f, 2);
             AddNode("uncat", L.T("未分類"), 1);
+            AddNode("kinds", L.T("依類型（自動判斷）"), -1);
+            if (!st.Settings.HideKinds) foreach (var k in Kinds.Codes) AddNode("k:" + k, Kinds.NameOf(k), -1);
             var n = tree.Nodes[curKey] ?? tree.Nodes["all"];
             curKey = n.Name;
             tree.SelectedNode = n;
@@ -948,6 +984,7 @@ namespace IsaacModManager
             var g = e.Graphics;
             var r = new Rectangle(0, e.Bounds.Y, tree.ClientSize.Width, tree.ItemHeight);
             using (var b = new SolidBrush(Theme.Panel)) g.FillRectangle(b, r);
+            if (n.Name == "kinds") { DrawKindsTitle(g, n.Text, r); return; }
             bool sel = n == tree.SelectedNode, drag = n == dragHover;
             if (sel || drag)
             {
@@ -957,7 +994,14 @@ namespace IsaacModManager
                 g.SmoothingMode = SmoothingMode.Default;
             }
             int ic = Px(17);
-            Gfx.TreeIcon(g, (int)n.Tag, new Rectangle(Px(13), r.Y + (r.Height - ic) / 2, ic, ic));
+            if (n.Name.StartsWith("k:"))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                int d = Px(9);
+                using (var b = new SolidBrush(Theme.Kind(n.Name.Substring(2)))) g.FillEllipse(b, Px(13) + (ic - d) / 2f, r.Y + (r.Height - d) / 2f, d, d);
+                g.SmoothingMode = SmoothingMode.Default;
+            }
+            else Gfx.TreeIcon(g, (int)n.Tag, new Rectangle(Px(13), r.Y + (r.Height - ic) / 2, ic, ic));
             var ms = st.Mods.Where(m => InNode(m, n.Name)).ToList();
             bool alert = n.Name == "problem" || n.Name == "news";
             string cnt = alert ? (ms.Count > 0 ? ms.Count.ToString() : "") : ms.Count(m => m.Want) + "/" + ms.Count;
@@ -967,11 +1011,34 @@ namespace IsaacModManager
             TextRenderer.DrawText(g, n.Text, sel ? fB : fN, new Rectangle(Px(37), r.Y, r.Width - Px(50) - cw, r.Height), alert && ms.Count == 0 ? Theme.Sub : Theme.Text, TF);
         }
 
+        // 「依類型」那一列：分隔線、箭頭、小字。點一下收起來或打開
+        void DrawKindsTitle(Graphics g, string text, Rectangle r)
+        {
+            using (var p = new Pen(Theme.Mix(Theme.Panel, Theme.Border, 0.6))) g.DrawLine(p, Px(12), r.Y + Px(3), r.Right - Px(12), r.Y + Px(3));
+            float x = Px(21), y = r.Y + r.Height / 2f + Px(2), d = Px(4);
+            var tri = st.Settings.HideKinds ? new[] { new PointF(x - d / 2, y - d), new PointF(x + d / 2, y), new PointF(x - d / 2, y + d) } : new[] { new PointF(x - d, y - d / 2), new PointF(x + d, y - d / 2), new PointF(x, y + d / 2) };
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var b = new SolidBrush(Theme.Sub)) g.FillPolygon(b, tri);
+            g.SmoothingMode = SmoothingMode.Default;
+            TextRenderer.DrawText(g, kindBusy ? L.T("正在判斷模組的類型…") : text, fSmall, new Rectangle(Px(37), r.Y + Px(3), r.Width - Px(47), r.Height - Px(3)), Theme.Sub, TF);
+        }
+
+        void ToggleKinds()
+        {
+            st.Settings.HideKinds = !st.Settings.HideKinds;
+            SafeSaveSettings();
+            string was = curKey;
+            RebuildTree();
+            if (curKey != was) RefreshList(); // 正在看的那一類收起來了，回到全部
+            tree.Nodes[tree.Nodes.Count - 1].EnsureVisible();
+        }
+
         void BuildTreeMenu()
         {
             var menu = MakeMenu();
             menu.Opening += (s, e) =>
             {
+                if (noMenu) { noMenu = false; e.Cancel = true; return; }
                 var n = tree.SelectedNode;
                 bool isF = n != null && n.Name.StartsWith("f:");
                 menu.Items.Clear();
@@ -985,7 +1052,7 @@ namespace IsaacModManager
                 menu.Items.Add(Item(L.T("這裡全部關閉"), () => SetMods(st.Mods.Where(m => InNode(m, n.Name)).ToList(), false), n != null));
                 menu.Items.Add(new ToolStripSeparator());
                 if (curKey == "news") menu.Items.Add(Item(L.T("全部標成看過了"), ClearNews, st.Settings.News.Count > 0));
-                menu.Items.Add(Item(L.T("依工作坊標籤自動分類未分類的模組…"), () => { var _ = AutoClassify(); }));
+                menu.Items.Add(Item(L.T("自動分類未分類的模組…"), () => { var _ = AutoClassify(); }));
                 e.Cancel = false;
             };
             tree.ContextMenuStrip = menu;
@@ -1071,7 +1138,7 @@ namespace IsaacModManager
         void OnTreeDragOver(object sender, DragEventArgs e)
         {
             var n = tree.GetNodeAt(tree.PointToClient(new Point(e.X, e.Y)));
-            bool ok = e.Data.GetDataPresent("ModFolders") && n != null && (n.Name == "uncat" || n.Name.StartsWith("f:"));
+            bool ok = e.Data.GetDataPresent("ModFolders") && n != null && (n.Name == "uncat" || n.Name.StartsWith("f:") || n.Name.StartsWith("k:"));
             e.Effect = ok ? DragDropEffects.Move : DragDropEffects.None;
             SetDragHover(ok ? n : null);
         }
@@ -1082,22 +1149,21 @@ namespace IsaacModManager
             SetDragHover(null);
             var folders = e.Data.GetData("ModFolders") as string[];
             if (n == null || folders == null) return;
-            AssignMods(folders, n.Name == "uncat" ? "" : n.Name.Substring(2));
+            if (n.Name.StartsWith("k:")) SetKind(folders, n.Name.Substring(2));
+            else AssignMods(folders, n.Name == "uncat" ? "" : n.Name.Substring(2));
         }
 
         async Task AutoClassify()
         {
             var targets = st.Mods.Where(m => st.FolderOf(m) == "").ToList();
             if (targets.Count == 0) { Dlg.Tell(this, L.T("沒有未分類的模組。")); return; }
-            if (!Dlg.Confirm(this, L.F("要把 {0} 個「未分類」的模組依工作坊標籤自動分到資料夾嗎？\n已經分好的模組不會被動到，之後也可以再拖動調整。", targets.Count), L.T("自動分類"))) return;
-            var noTags = targets.Where(m => m.WorkshopId != null && (st.EntryOf(m) == null || st.EntryOf(m).Tags == null)).Select(m => m.WorkshopId).Distinct().ToList();
-            if (noTags.Count > 0 && !opt.Offline)
-            {
-                SetHint(L.T("正在向 Steam 讀取分類標籤…"));
-                try { await FetchDetails(noTags); st.SaveDeps(); } catch { }
-                if (IsDisposed) return;
-            }
-            var count = Classify(targets.Where(m => st.FolderOf(m) == ""));
+            if (!Dlg.Confirm(this, L.F("要把 {0} 個「未分類」的模組自動分到資料夾嗎？\n會看模組的類型和作者的標籤來分。已經分好的不會被動到，之後也可以再拖動調整。", targets.Count), L.T("自動分類"))) return;
+            // 還沒判斷完的先等它。等的時候清單又變了會換成新的一輪，要等到最後那一輪
+            if (kindTask.IsCompleted) ScanKinds();
+            Task t;
+            do { t = kindTask; await t; } while (t != kindTask && !IsDisposed);
+            if (IsDisposed) return;
+            var count = Classify(targets.Where(m => st.Mods.Contains(m) && st.FolderOf(m) == ""));
             SafeSaveSettings();
             RebuildTree();
             RefreshList();
@@ -1106,18 +1172,12 @@ namespace IsaacModManager
 
         Dictionary<string, int> Classify(IEnumerable<Mod> targets)
         {
-            var libRe = new Regex(@"lib\b|lib_|api\b|library|\blib", RegexOptions.IgnoreCase);
             var count = new Dictionary<string, int>();
             foreach (var m in targets.ToList())
             {
-                var e = st.EntryOf(m);
-                var tags = e != null && e.Tags != null ? e.Tags : new List<string>();
-                string f;
-                if (st.DependentsOf(m).Count > 0 || libRe.IsMatch(m.OrigName) || libRe.IsMatch(m.Folder)) f = "前置模組";
-                else if (!m.IsWorkshopFolder) f = "自己做的";
-                else f = TagMap.Where(row => row.Skip(1).Any(tags.Contains)).Select(row => row[0]).FirstOrDefault() ?? "其他";
-                // 換過語言的話，沿用原本那種語言的資料夾，不要再多開一個
-                f = L.All(f).FirstOrDefault(st.Settings.Folders.Contains) ?? L.T(f);
+                // 有好幾個名字的，後面是舊版用的：以前分過就沿用原本的資料夾。換過語言也一樣，不要再多開一個
+                var names = FolderFor(m);
+                string f = names.SelectMany(L.All).FirstOrDefault(st.Settings.Folders.Contains) ?? L.T(names[0]);
                 if (!st.Settings.Folders.Contains(f)) st.Settings.Folders.Add(f);
                 st.Settings.Assign[m.Folder] = f;
                 int c;
@@ -1125,6 +1185,120 @@ namespace IsaacModManager
                 count[f] = c + 1;
             }
             return count;
+        }
+
+        // 自動分類要放進哪個資料夾
+        string[] FolderFor(Mod m)
+        {
+            string k = st.KindOf(m);
+            if (k == "lib" || st.DependentsOf(m).Count > 0) return new[] { "前置模組" };
+            if (!m.IsWorkshopFolder) return new[] { "自己做的" };
+            if (k == "text") return new[] { "翻譯" };
+            if (k == "look") return new[] { "美化", "畫面與音效" };
+            if (k == "sound") return new[] { "音樂音效", "音樂" };
+            if (k == "func") return new[] { "功能", "小調整" };
+            // 加新東西的再細分：先看作者的標籤，沒有就看它加了什麼
+            var e = st.EntryOf(m);
+            var tags = (e == null ? null : e.Tags) ?? m.Tags ?? new List<string>();
+            var auto = st.AutoKind(m);
+            var adds = (auto == null ? null : auto.Adds) ?? new Dictionary<string, int>();
+            var row = TagMap.FirstOrDefault(r => r[1].Split('|').Any(tags.Contains)) ?? TagMap.FirstOrDefault(r => r[2].Split('|').Any(adds.ContainsKey));
+            return new[] { row == null ? "其他" : row[0] };
+        }
+
+        // ---------- 模組類型 ----------
+
+        // 在背景判斷還沒看過、或檔案變過的模組是哪一類。all = 全部重看（使用者按了重新讀取）
+        void ScanKinds(bool all = false) { kindTask = RunKinds(all); }
+
+        async Task RunKinds(bool all)
+        {
+            int run = ++kindRun;
+            bool first = st.NoKindsYet;
+            var old = st.Mods.ToDictionary(m => m, st.AutoKind);
+            var todo = await Task.Run(() => old.Where(p => all || p.Value == null || p.Value.Stamp != Kinds.StampOf(p.Key)).Select(p => p.Key).ToList());
+            if (IsDisposed || run != kindRun) return;
+            kindBusy = todo.Count > 0;
+            if (!kindBusy) return;
+            // 分批做，模組很多時先判斷好的先顯示
+            const int step = 40;
+            for (int i = 0; i < todo.Count; i += step)
+            {
+                tree.Invalidate();
+                var part = todo.Skip(i).Take(step).ToList();
+                var found = await Task.Run(() => part.Select(Kinds.Look).ToList());
+                if (IsDisposed || run != kindRun) return;
+                for (int k = 0; k < part.Count; k++) st.SetAutoKind(part[k], found[k]);
+                lv.Invalidate();
+            }
+            kindBusy = false;
+            if (opt.Snapshot == null) st.SaveKinds();
+            // 清單的內容或順序跟類型有關時才重排，不然只重畫，不打斷正在做的事
+            if (sortKey == "kind" || curKey.StartsWith("k:")) RefreshList(); else Restyle();
+            if (first && st.LoadWarning == null) SetHint(L.F("已經自動判斷 {0} 個模組的類型，左邊「依類型」可以分開看。分錯的話，在模組上按右鍵 →「類型」可以改。", st.Mods.Count(m => st.KindOf(m) != null)));
+        }
+
+        // 不確定的後面加問號
+        string KindName(Mod m) { return Kinds.NameOf(st.KindOf(m)) + (st.KindSure(m) ? "" : L.T("？")); }
+
+        // 為什麼判斷成這一類
+        string KindWhy(Mod m)
+        {
+            if (st.OwnKind(m) != null) return L.T("你自己選的。");
+            var k = st.AutoKind(m);
+            if (!k.Sure) return (k.Why == "none" ? L.T("看不出來它改了什麼。") : L.T("不太確定，是看它的程式和作者的說明猜的。")) + "\n" + L.T("分錯的話，在模組上按右鍵 →「類型」可以改。");
+            if (k.Why == "adds") return L.F("新增：{0}。", string.Join(L.T("、"), AddText.Where(a => k.Adds != null && k.Adds.ContainsKey(a[0])).Select(a => L.F(a[1], k.Adds[a[0]]))));
+            string s;
+            return L.T(WhyText.TryGetValue(k.Why ?? "", out s) ? s : WhyText["mix"]);
+        }
+
+        // 敵人和房間不寫數字：資料裡的一筆不等於一種敵人或一個房間
+        static readonly string[][] AddText = {
+            new[] { "item", "{0} 個道具" }, new[] { "trinket", "{0} 個飾品" }, new[] { "player", "{0} 個角色" }, new[] { "pocket", "{0} 個卡牌或藥丸" }, new[] { "challenge", "{0} 個挑戰" },
+            new[] { "enemy", "敵人" }, new[] { "boss", "Boss" }, new[] { "rooms", "房間" },
+        };
+
+        static readonly Dictionary<string, string> WhyText = new Dictionary<string, string> {
+            { "img", "只換圖片，不影響玩法。" },
+            { "snd", "只換聲音，不影響玩法。" },
+            { "font", "只換字型，不影響玩法。" },
+            { "most", "大多是換圖片或聲音，也改了一點遊戲資料。" },
+            { "data", "改了遊戲本來的資料，沒有加新東西。" },
+            { "words", "只換遊戲裡的文字。" },
+            { "text", "從名稱看得出是翻譯。" },
+            { "lib", "給其他模組用的工具，自己多半沒有效果。" },
+            { "mix", "看它的檔案、程式和作者的說明判斷的。" },
+        };
+
+        // kind 是 null 代表改回自動判斷
+        void SetKind(ICollection<string> folders, string kind)
+        {
+            foreach (var f in folders) if (kind == null) st.Settings.Kinds.Remove(f); else st.Settings.Kinds[f] = kind;
+            SafeSaveSettings();
+            RefreshList();
+            Mod one;
+            string who = folders.Count == 1 && st.ByFolder.TryGetValue(folders.First(), out one) ? L.F("「{0}」", st.DisplayName(one)) : L.F("{0} 個模組", folders.Count);
+            SetHint(kind == null ? L.F("{0}的類型已經改回自動判斷。", who) : L.F("已把{0}的類型改成「{1}」。", who, Kinds.NameOf(kind)));
+        }
+
+        ToolStripMenuItem KindMenu(List<Mod> sel)
+        {
+            var menu = new ToolStripMenuItem(L.T("類型"));
+            var folders = sel.Select(m => m.Folder).ToArray();
+            var own = sel.Select(st.OwnKind).Distinct().ToList();
+            var auto = sel.Count == 1 ? st.AutoKind(sel[0]) : null;
+            var it = Item(auto == null ? L.T("自動判斷") : L.F("自動判斷（{0}）", Kinds.NameOf(auto.Kind)), () => SetKind(folders, null));
+            it.Checked = own.Count == 1 && own[0] == null;
+            menu.DropDownItems.Add(it);
+            menu.DropDownItems.Add(new ToolStripSeparator());
+            foreach (var c in Kinds.Codes)
+            {
+                string code = c;
+                it = Item(Kinds.NameOf(c), () => SetKind(folders, code));
+                it.Checked = own.Count == 1 && own[0] == c;
+                menu.DropDownItems.Add(it);
+            }
+            return menu;
         }
 
         // ---------- 模組右鍵選單 ----------
@@ -1144,6 +1318,7 @@ namespace IsaacModManager
             move.DropDownItems.Add(new ToolStripSeparator());
             move.DropDownItems.Add(Item(L.T("新資料夾…"), () => { string x = NewFolder(); if (x != null) AssignMods(folders, x); }));
             menu.Items.Add(move);
+            menu.Items.Add(KindMenu(sel));
             menu.Items.Add(Item(sel.Count > 1 ? L.F("複製這 {0} 個的名稱（Ctrl+C）", sel.Count) : L.T("複製名稱（Ctrl+C）"), () => CopyNames(sel)));
             if (sortKey == "custom")
             {
@@ -1276,6 +1451,8 @@ namespace IsaacModManager
             }
             var twins = st.TwinsOf(m);
             if (twins.Count > 0) add(L.F("✗ 同一個模組開了兩份：{0}\n　建議只留一份。\n", Names(twins)), Theme.Bad, true);
+            string kind = st.KindOf(m);
+            if (kind != null) { add(L.F("類型：{0}", KindName(m)), Theme.Kind(kind), true); add(KindWhy(m) + "\n", Theme.Sub, false); }
             if (m.WorkshopId != null)
             {
                 add(L.T("前置模組"), Theme.Sub, true);
@@ -1742,6 +1919,7 @@ namespace IsaacModManager
             targets.Clear();
             st.LoadMods();
             AfterReload();
+            ScanKinds(true);
             SetHint(L.F("已重新讀取 mods 資料夾（{0} 個模組）。", st.Mods.Count));
             ShowSummary(true);
         }
@@ -1775,6 +1953,7 @@ namespace IsaacModManager
             RefreshList();
             LoadIcons(st.Mods);
             if (!opt.Offline && st.Mods.Any(st.NeedsCheck)) { var _ = CheckOnline(null); }
+            ScanKinds();
             return news;
         }
 
@@ -1824,6 +2003,7 @@ namespace IsaacModManager
                 target.Selected = target.Focused = true;
                 target.EnsureVisible();
             }
+            ScanKinds();
             if (opt.Snapshot != null) { TakeSnapshots(); return; }
             lv.Focus();
             if (!opt.Offline && st.Mods.Any(st.NeedsCheck)) { var _ = CheckOnline(null); }

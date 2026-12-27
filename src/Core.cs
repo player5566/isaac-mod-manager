@@ -35,6 +35,8 @@ namespace IsaacModManager
         public Dictionary<string, string> Assign { get; set; }
         public Dictionary<string, string> CustomNames { get; set; }
         public Dictionary<string, string> Notes { get; set; }
+        public Dictionary<string, string> Kinds { get; set; } // 模組資料夾 → 使用者自己選的類型（沒有就用自動判斷的）
+        public bool HideKinds { get; set; }                   // 左邊的「依類型」收起來了
         public Dictionary<string, List<string>> OptionalReqs { get; set; } // 模組資料夾 → 被標成「可選」的前置 ID
         public Dictionary<string, string> SeenVersions { get; set; }       // 模組資料夾 → 上次看到的版本
         public Dictionary<string, string> News { get; set; }               // 模組資料夾 → 「新加入」或「1.0 → 1.1」
@@ -91,6 +93,7 @@ namespace IsaacModManager
     public class Mod
     {
         public string Folder, OrigName, Dir, WorkshopId, Version, Description, ThumbFile, DataName;
+        public List<string> Tags; // 作者在 metadata.xml 勾的標籤
         public bool IsWorkshopFolder, OnDisk, Want;
         public DateTime MetaTime;       // metadata.xml 的修改時間，用來發現更新
         public DateTime Updated, Added; // 讀不到時是 DateTime.MinValue
@@ -155,12 +158,14 @@ namespace IsaacModManager
             if (Settings.Assign == null) Settings.Assign = new Dictionary<string, string>();
             if (Settings.CustomNames == null) Settings.CustomNames = new Dictionary<string, string>();
             if (Settings.Notes == null) Settings.Notes = new Dictionary<string, string>();
+            if (Settings.Kinds == null) Settings.Kinds = new Dictionary<string, string>();
             if (Settings.OptionalReqs == null) Settings.OptionalReqs = new Dictionary<string, List<string>>();
             if (Settings.Changes == null) Settings.Changes = new Dictionary<string, Change>();
             if (Settings.News == null) Settings.News = new Dictionary<string, string>();
 
             Deps = Load<DepCache>("deps.json");
             if (Deps.Items == null) Deps.Items = new Dictionary<string, DepEntry>();
+            LoadKinds();
 
             if (!string.IsNullOrEmpty(modsDir))
             {
@@ -524,6 +529,7 @@ namespace IsaacModManager
                 m.Version = NodeText(x, "/metadata/version");
                 m.Description = NodeText(x, "/metadata/description");
                 m.DataName = NodeText(x, "/metadata/directory");
+                m.Tags = x.SelectNodes("/metadata/tag/@id").Cast<XmlNode>().Select(n => n.Value).ToList();
             }
             catch
             {
@@ -582,6 +588,50 @@ namespace IsaacModManager
             if (Settings.Assign.TryGetValue(m.Folder, out f) && Settings.Folders.Contains(f)) return f;
             return "";
         }
+
+        // ---------- 模組類型 ----------
+
+        // 自動判斷的結果。只是快取，讀不到或壞掉就重新判斷，不用提醒使用者
+        readonly Dictionary<string, KindInfo> kinds = new Dictionary<string, KindInfo>(StringComparer.OrdinalIgnoreCase);
+        string KindsFile { get { return Path.Combine(CacheDir, "kinds.json"); } }
+
+        void LoadKinds()
+        {
+            try
+            {
+                if (NoKindsYet) return;
+                var c = TryParse<KindCache>(ReadRetry(KindsFile));
+                if (c == null || c.Rules != Kinds.Rules || c.Items == null) return;
+                foreach (var p in c.Items) if (p.Value != null && Kinds.Known(p.Value.Kind)) kinds[p.Key] = p.Value;
+            }
+            catch { }
+        }
+
+        public void SaveKinds()
+        {
+            try
+            {
+                Directory.CreateDirectory(CacheDir);
+                var c = new KindCache { Rules = Kinds.Rules, Items = Mods.Where(m => AutoKind(m) != null).ToDictionary(m => m.Folder, AutoKind) };
+                WriteAtomic(KindsFile, js.Serialize(c), null);
+            }
+            catch { } // 存不了就下次再判斷一次
+        }
+
+        public bool NoKindsYet { get { return !File.Exists(KindsFile); } } // 第一次用這個功能
+        public bool KindSure(Mod m) { var k = AutoKind(m); return OwnKind(m) != null || k != null && k.Sure; }
+        public KindInfo AutoKind(Mod m) { KindInfo k; return kinds.TryGetValue(m.Folder, out k) ? k : null; }
+        public void SetAutoKind(Mod m, KindInfo k) { if (k == null) kinds.Remove(m.Folder); else kinds[m.Folder] = k; }
+
+        // 使用者自己選的優先。null = 還沒判斷
+        public string KindOf(Mod m)
+        {
+            string own = OwnKind(m);
+            var k = own == null ? AutoKind(m) : null;
+            return own ?? (k == null ? null : k.Kind);
+        }
+
+        public string OwnKind(Mod m) { string s; return Settings.Kinds.TryGetValue(m.Folder, out s) && Kinds.Known(s) ? s : null; }
 
         public string NewsOf(Mod m)
         {
@@ -644,7 +694,7 @@ namespace IsaacModManager
         bool AdoptOldName(Mod m)
         {
             var seen = Settings.SeenVersions;
-            var keys = seen.Keys.Concat(Settings.Assign.Keys).Concat(Settings.CustomNames.Keys).Concat(Settings.Notes.Keys).Concat(Settings.OptionalReqs.Keys)
+            var keys = seen.Keys.Concat(Settings.Assign.Keys).Concat(Settings.CustomNames.Keys).Concat(Settings.Notes.Keys).Concat(Settings.Kinds.Keys).Concat(Settings.OptionalReqs.Keys)
                 .Concat(Settings.Order ?? new List<string>()).Concat(Presets.presets.SelectMany(p => p.Mods.Concat(p.Known ?? new List<string>()))).Where(k => k != null).Distinct();
             string tail = m.IsWorkshopFolder ? m.Folder.Substring(m.Folder.LastIndexOf('_')) : null;
             var olds = keys.Where(k => k != m.Folder && (k.Equals(m.Folder, StringComparison.OrdinalIgnoreCase) || tail != null && !ByFolder.ContainsKey(k) && k.EndsWith(tail, StringComparison.Ordinal))).ToList();
@@ -661,6 +711,7 @@ namespace IsaacModManager
                 Rename(Settings.Assign, o, m.Folder);
                 Rename(Settings.CustomNames, o, m.Folder);
                 Rename(Settings.Notes, o, m.Folder);
+                Rename(Settings.Kinds, o, m.Folder);
                 Rename(Settings.OptionalReqs, o, m.Folder);
                 Rename(Settings.News, o, m.Folder);
                 Rename(Settings.Changes, o, m.Folder);

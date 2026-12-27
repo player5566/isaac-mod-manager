@@ -12,10 +12,11 @@
 ## 功能
 
 - **組合**：把目前開著的模組存成一組，之後一鍵切換。還沒套用的變更、存好組合之後才加入的模組，切換時都會先問你。也能幫每個組合建立桌面捷徑。
-- **資料夾**：用拖曳分類，或依工作坊標籤自動分類。
+- **自動判斷類型**：看模組的檔案和說明，分成新內容、功能、美化、音樂音效、翻譯、前置工具，並寫出理由。不用連網，也不會執行模組的程式。沒把握的會加「？」，分錯了按右鍵就能改。
+- **資料夾**：用拖曳分類，或依類型和工作坊標籤自動分類。
 - **前置檢查**：從工作坊頁面讀取「必要項目」，標出哪些前置沒開、沒訂閱。可以把某些前置標成「可選」。
 - **原版也能用**：不需要懺悔龍（REPENTOGON）。要開的模組需要它、但遊戲還沒安裝時，會提醒並打開官網的安裝說明。
-- **排序**：名稱、開關狀態、上次更新、加入時間、前置狀態、資料夾，或自己拖曳排順序。
+- **排序**：名稱、開關狀態、上次更新、加入時間、前置狀態、資料夾、類型，或自己拖曳排順序。
 - **變動摘要**：啟動時如果有模組更新、新增或移除，會列出是哪些；重新掃描（F5）時也會。可以在「工具」關掉啟動時的提示。
 - **最近更新**：列出新加入和更新過的模組。自己改過模組檔案的人，可以知道哪些可能被更新蓋掉了。
 - **模組設定**：不用進遊戲就能改模組的設定，有名稱、說明和開關。每次儲存前自動備份，遊戲開著時不能儲存。哪些模組能用，看下面的[模組設定](#模組設定)。
@@ -101,6 +102,7 @@ C# 5、WinForms，沒有外部套件。
 |---|---|
 | `Core.cs` | 讀取模組、組合、前置判斷、套用 |
 | `MainForm.cs` | 主視窗 |
+| `Kinds.cs` | 自動判斷模組的類型 |
 | `Online.cs` | 向 Steam 查詢 |
 | `Update.cs` | 檢查管理器新版 |
 | `Launcher.cs` | 開始遊戲 |
@@ -137,7 +139,8 @@ C# 5、WinForms，沒有外部套件。
 A mod manager for The Binding of Isaac: Repentance / Repentance+ on Windows 10 and 11.
 
 - **Presets**: save the mods you have on now, switch back with one click, or from a desktop shortcut. It asks first about unapplied changes and about mods you added after saving the preset.
-- **Folders, sorting, search**: drag mods into folders, or sort them by their Workshop tags.
+- **Automatic types**: tells new content, QoL & tweaks, cosmetic, music & sound, translation and library mods apart by reading their files and descriptions. It works offline and never runs mod code. Guesses are marked with "?", and a right-click corrects them.
+- **Folders, sorting, search**: drag mods into folders, or let it sort them by type and Workshop tags.
 - **Requirement checks**: shows which required mods are turned off or not subscribed. Works with or without REPENTOGON.
 - **Mod settings**: change settings without starting the game, for mods that use Mod Config Menu, Dead Sea Scrolls or REPENTOGON's ImGui menu. Not every mod can be read.
 - **Change summary, undo, automatic backups, light and dark themes.**
@@ -155,7 +158,8 @@ This is an unofficial fan-made tool.
 《以撒的结合：忏悔 / 忏悔+》的模组管理器，支持 Windows 10 和 11。
 
 - **组合**：把现在开着的模组存成一组，之后一键切换，也可以创建桌面快捷方式。还没应用的更改、保存组合之后才加入的模组，切换时都会先问你。
-- **文件夹、排序、搜索**：拖动分类，或按创意工坊标签自动分类。
+- **自动判断类型**：看模组的文件和说明，分成新内容、功能、美化、音乐音效、翻译、前置工具。不用联网，也不会运行模组的代码。没把握的会加“？”，分错了点右键就能改。
+- **文件夹、排序、搜索**：拖动分类，或按类型和创意工坊标签自动分类。
 - **前置检查**：标出哪些前置没开、没订阅。有没有装忏悔龙（REPENTOGON）都能用。
 - **模组设置**：不进游戏就能改设置，支持 Mod Config Menu、Dead Sea Scrolls 和忏悔龙的 ImGui 菜单。不是每个模组都读得到。
 - **变动摘要、撤销、自动备份、深色与浅色主题。**

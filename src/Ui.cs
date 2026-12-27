@@ -36,6 +36,10 @@ namespace IsaacModManager
 
         static Color C(int rgb) { return Color.FromArgb(255, Color.FromArgb(rgb)); }
 
+        // 模組類型的顏色，順序跟 Kinds.Codes 一樣。跟一般、滑過、選取三種背景的對比都夠
+        static readonly int[] kindDark = { 0xE2B95B, 0x6FC3D6, 0xEE9CC6, 0x93CC7A, 0xBBA9F0, 0xB7ADB8 }, kindLight = { 0x865A00, 0x14687F, 0xA63878, 0x37701E, 0x6B4DB3, 0x6C6266 };
+        public static Color Kind(string code) { int i = Array.IndexOf(Kinds.Codes, code); return i < 0 ? Sub : C((Dark ? kindDark : kindLight)[i]); }
+
         public static void Set(bool dark)
         {
             Dark = dark;
